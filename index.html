@@ -710,6 +710,50 @@
       background: var(--surface-color);
       color: var(--primary-color);
     }
+    .result-actions { flex-wrap: wrap; justify-content: flex-end; }
+    .speaker-controls { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; }
+    .speak-button-slow { flex-basis: 48px; width: 48px; padding: 0 5px; font-size: 10px; font-weight: 750; }
+    .word-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .word-tag { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px solid transparent; border-radius: 999px; font-size: 10px; font-weight: 750; line-height: 1.4; white-space: nowrap; }
+    .word-tag-blue { border-color: #bfdbfe; background: #dbeafe; color: #1d4ed8; }
+    .word-tag-purple { border-color: #e9d5ff; background: #f3e8ff; color: #7e22ce; }
+    .word-tag-green { border-color: #bbf7d0; background: #dcfce7; color: #15803d; }
+    .word-tag-orange { border-color: #fed7aa; background: #ffedd5; color: #c2410c; }
+    .catalog-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+    .catalog-filter { padding: 7px 13px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface-color); color: var(--muted-color); font-size: 12px; font-weight: 700; }
+    .catalog-filter.active { border-color: var(--primary-color); background: var(--primary-soft); color: var(--primary-color); }
+    .catalog-filter:focus-visible { outline: 3px solid var(--primary-soft); outline-offset: 2px; }
+    .activity-section { margin: 24px 0 8px; }
+    .activity-section .log-head { margin: 0 0 12px; }
+    .heatmap-weekdays, .activity-heatmap { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; width: min(100%, 360px); }
+    .heatmap-weekdays { margin-bottom: 6px; color: var(--muted-color); font-size: 10px; text-align: center; }
+    .heatmap-cell { aspect-ratio: 1; min-width: 12px; border: 1px solid var(--border-color); border-radius: 4px; }
+    .heatmap-cell[data-level="0"], .heatmap-legend i[data-level="0"] { background: var(--surface-color); }
+    .heatmap-cell[data-level="1"], .heatmap-legend i[data-level="1"] { background: color-mix(in srgb, var(--primary-color) 20%, var(--surface-color)); }
+    .heatmap-cell[data-level="2"], .heatmap-legend i[data-level="2"] { background: color-mix(in srgb, var(--primary-color) 40%, var(--surface-color)); }
+    .heatmap-cell[data-level="3"], .heatmap-legend i[data-level="3"] { background: color-mix(in srgb, var(--primary-color) 65%, var(--surface-color)); }
+    .heatmap-cell[data-level="4"], .heatmap-legend i[data-level="4"] { background: var(--primary-color); }
+    .heatmap-blank { aspect-ratio: 1; }
+    .heatmap-legend { display: flex; align-items: center; gap: 5px; margin-top: 9px; color: var(--muted-color); font-size: 10px; }
+    .heatmap-legend i { width: 13px; height: 13px; border: 1px solid var(--border-color); border-radius: 3px; }
+    .example-word { padding: 0; border: 0; background: transparent; color: var(--primary-color); font: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--primary-soft); text-underline-offset: 2px; cursor: pointer; }
+    .example-word:hover { color: var(--primary-hover); text-decoration-color: currentColor; }
+    .example-word:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 3px; }
+    .backup-description { margin: 0 0 12px; color: var(--muted-color); font-size: 12px; line-height: 1.6; }
+    .data-backup-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .data-backup-actions .button { min-height: 38px; padding: 8px 12px; font-size: 12px; }
+    .lookup-count-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      background: var(--surface-color);
+      color: var(--muted-color);
+      font-size: 10px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
     .settings-button { width: 40px; height: 40px; min-height: 40px; padding: 0; color: var(--primary-color); }
     .settings-dialog { width: min(100%, 740px); max-height: min(92vh, 900px); overflow-y: auto; }
     .settings-dialog .field { margin: 14px 0; }
@@ -785,6 +829,91 @@
     .home-screen-preview h4 { margin: 0 0 4px; color: var(--text-color); font-size: 13px; }
     .home-screen-preview p { margin: 0; color: var(--muted-color); font-size: 12px; line-height: 1.5; }
     .home-screen-color { display: inline-block; margin-top: 5px; color: var(--primary-color); font-size: 11px; font-weight: 750; }
+    .learning-page-heading { margin-bottom: 20px; }
+    .learning-page-heading h2 { margin: 0; font-size: 22px; }
+    .learning-page-heading p { margin: 8px 0 0; color: var(--muted-color); font-size: 13px; line-height: 1.6; }
+    .learning-search-row { display: flex; gap: 10px; margin-bottom: 18px; }
+    .learning-search-row .button { flex: 0 0 auto; }
+    .learning-word-overview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px;
+      border: 1px solid var(--border-color);
+      border-radius: 17px;
+      background: var(--primary-soft);
+    }
+    .learning-word-overview .eyebrow { margin-bottom: 5px; }
+    .learning-word-overview h3 { margin: 0; color: var(--text-color); font-size: 24px; }
+    .learning-word-translation { margin: 6px 0 0; color: var(--muted-color); font-size: 13px; line-height: 1.55; }
+    .learning-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    .learning-card, .learning-sentence-form {
+      min-width: 0;
+      padding: 18px;
+      border: 1px solid var(--border-color);
+      border-radius: 17px;
+      background: var(--surface-color);
+    }
+    .learning-card h3, .learning-sentence-form h3 { margin: 0 0 12px; color: var(--text-color); font-size: 15px; }
+    .learning-word-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 40px; }
+    .learning-part {
+      display: inline-grid;
+      gap: 3px;
+      min-width: 58px;
+      padding: 8px 11px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--text-color);
+      text-align: center;
+    }
+    .learning-part-label { color: var(--muted-color); font-size: 10px; }
+    .learning-part-value { color: var(--primary-color); font-size: 15px; font-weight: 800; }
+    .learning-part-plus { color: var(--muted-color); font-weight: 800; }
+    .learning-note { margin: 12px 0 0; color: var(--muted-color); font-size: 12px; line-height: 1.6; }
+    .learning-derivative-tree { display: grid; gap: 10px; }
+    .derivative-root {
+      justify-self: start;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: var(--primary-color);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .derivative-list { display: grid; gap: 7px; margin: 0; padding: 0 0 0 15px; border-left: 2px solid var(--primary-soft); list-style: none; }
+    .derivative-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; color: var(--text-color); font-size: 13px; }
+    .derivative-label { color: var(--muted-color); font-size: 11px; }
+    .derivative-value { color: var(--primary-color); font-weight: 750; }
+    .learning-sentence-form { display: grid; gap: 11px; margin-top: 14px; }
+    .learning-sentence-form h3 { margin-bottom: 0; }
+    .learning-sentence-form .learning-note { margin-top: 5px; }
+    .learning-sentence-form textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 12px 13px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      outline: none;
+      background: var(--surface-color);
+      color: var(--text-color);
+      font: inherit;
+      line-height: 1.6;
+      resize: vertical;
+    }
+    .learning-sentence-form textarea:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .sentence-analysis-result { padding-top: 12px; border-top: 1px solid var(--border-color); }
+    .sentence-analysis-result h4 { margin: 12px 0 7px; color: var(--text-color); font-size: 13px; }
+    .sentence-highlighted { margin: 0; color: var(--text-color); font-size: 15px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .sentence-highlight { padding: 1px 3px; border-radius: 5px; background: var(--primary-soft); color: var(--primary-color); font-weight: 750; }
+    .sentence-highlight[data-role="主语"] { box-shadow: inset 0 -2px 0 #48a879; }
+    .sentence-highlight[data-role="谓语"] { box-shadow: inset 0 -2px 0 var(--primary-color); }
+    .sentence-highlight[data-role="宾语"] { box-shadow: inset 0 -2px 0 #e49b45; }
+    .sentence-structure { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .sentence-structure li { padding: 8px 10px; border-radius: 10px; background: var(--primary-soft); color: var(--text-color); font-size: 13px; }
+    .sentence-structure strong { margin-right: 7px; color: var(--primary-color); }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
     .settings-about { margin-top: 24px; padding: 17px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--primary-soft); }
     .settings-about h3, .feedback-title { margin: 0 0 10px; color: var(--text-color); font-size: 15px; }
     .settings-about p { margin: 5px 0; color: var(--muted-color); font-size: 13px; line-height: 1.6; }
@@ -824,6 +953,15 @@
       .settings-footer .button { width: 100%; }
       .app-toast { bottom: 16px; text-align: center; }
       .theme-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tabs { overflow-x: auto; }
+      .tab { flex: 0 0 auto; }
+      .learning-grid { grid-template-columns: minmax(0, 1fr); }
+      .learning-search-row { gap: 7px; }
+      .learning-search-row .button { padding-inline: 11px; }
+      .lookup-count-badge { padding: 4px 6px; font-size: 9px; }
+      .heatmap-weekdays, .activity-heatmap { gap: 5px; }
+      .data-backup-actions .button { flex: 1 1 120px; }
+      .speak-button-slow { flex-basis: 44px; width: 44px; }
     }
   </style>
 </head>
@@ -887,6 +1025,7 @@
         <nav class="tabs" aria-label="主要页面">
           <button class="tab active" type="button" data-page="dictionary">查词典</button>
           <button class="tab" type="button" data-page="catalog">总词库</button>
+          <button class="tab" type="button" data-page="learning">深度学习</button>
           <button class="tab" type="button" data-page="logs">个人日志</button>
           <button class="tab" type="button" data-page="review">生词本 <span id="reviewTabCount" class="tab-count">0</span></button>
         </nav>
@@ -912,12 +1051,75 @@
             </div>
             <span id="catalogStatus" class="search-help" role="status" aria-live="polite">正在加载词典数据…</span>
           </div>
+          <div class="catalog-filters" role="group" aria-label="按考试级别筛选">
+            <button class="catalog-filter active" type="button" data-catalog-tag="all" aria-pressed="true">全部</button>
+            <button class="catalog-filter" type="button" data-catalog-tag="cet4" aria-pressed="false">四级</button>
+            <button class="catalog-filter" type="button" data-catalog-tag="cet6" aria-pressed="false">六级</button>
+            <button class="catalog-filter" type="button" data-catalog-tag="ky" aria-pressed="false">考研</button>
+          </div>
           <div id="catalogList" class="result"></div>
           <nav class="catalog-pagination" aria-label="总词库分页">
             <button id="catalogPrevious" class="button button-secondary" type="button">上一页</button>
             <span id="catalogPageInfo" class="catalog-page-info" aria-live="polite"></span>
             <button id="catalogNext" class="button button-secondary" type="button">下一页</button>
           </nav>
+        </section>
+
+        <section id="deepLearningPage" class="panel card hidden" aria-labelledby="deepLearningTitle">
+          <div class="learning-page-heading">
+            <div>
+              <p class="eyebrow">LEARN BEYOND LOOKUP</p>
+              <h2 id="deepLearningTitle">深度学习</h2>
+              <p>拆解词形、查看词汇变化，并用离线规则练习句子结构。</p>
+            </div>
+          </div>
+          <form id="learningWordForm" class="learning-search-row">
+            <input id="learningWordInput" class="search-input" type="search" maxlength="80" placeholder="输入要学习的单词，例如 doglike" aria-label="输入要学习的单词" required>
+            <button class="button button-primary" type="submit">开始解析</button>
+          </form>
+
+          <section class="learning-word-overview" aria-live="polite">
+            <div>
+              <p class="eyebrow">WORD STUDY</p>
+              <h3 id="learningWordTitle">尚未选择单词</h3>
+              <p id="learningWordTranslation" class="learning-word-translation">可从详情弹窗进入，或在上方输入单词。</p>
+            </div>
+            <span id="learningWordSource" class="badge hidden"></span>
+          </section>
+
+          <div class="learning-grid">
+            <section class="learning-card" aria-labelledby="wordPartsTitle">
+              <h3 id="wordPartsTitle">词根词缀拆解</h3>
+              <div id="learningWordParts" class="learning-word-parts">
+                <p class="empty-state">选择单词后显示常见拼写拆解。</p>
+              </div>
+              <p class="learning-note">这是基于常见拼写形式的启发式拆解，不等同于权威词源分析。</p>
+            </section>
+            <section class="learning-card" aria-labelledby="derivativeTreeTitle">
+              <h3 id="derivativeTreeTitle">衍生词树</h3>
+              <div id="learningDerivativeTree" class="learning-derivative-tree">
+                <p class="empty-state">选择单词后查看词形变化。</p>
+              </div>
+            </section>
+          </div>
+
+          <form id="sentenceAnalysisForm" class="learning-sentence-form">
+            <div>
+              <p class="eyebrow">SENTENCE PRACTICE</p>
+              <h3>句子语法解析</h3>
+              <p class="learning-note">离线启发式提示：高亮内容词，并尝试标出主语、谓语和宾语；结果仅供学习参考。</p>
+            </div>
+            <label for="sentenceInput" class="visually-hidden">输入英文句子</label>
+            <textarea id="sentenceInput" maxlength="500" required placeholder="例如：The dog likes playing in the garden."></textarea>
+            <button class="button button-primary" type="submit">解析句子</button>
+            <div id="sentenceAnalysisResult" class="sentence-analysis-result hidden" aria-live="polite">
+              <h4>重点单词</h4>
+              <p id="sentenceHighlighted" class="sentence-highlighted"></p>
+              <h4>基础句子结构</h4>
+              <ul id="sentenceStructure" class="sentence-structure"></ul>
+              <p id="sentenceAnalysisNote" class="learning-note"></p>
+            </div>
+          </form>
         </section>
 
         <section id="logsPage" class="panel card hidden">
@@ -928,6 +1130,19 @@
             <div class="stat-card"><span class="stat-label">查询过的不同词汇</span><strong id="uniqueWords" class="stat-value">0</strong></div>
             <div class="stat-card"><span class="stat-label">待复习生词</span><strong id="newWordCount" class="stat-value">0</strong></div>
           </div>
+          <section class="activity-section" aria-labelledby="activityHeatmapTitle">
+            <div class="log-head">
+              <h2 id="activityHeatmapTitle">最近 30 天查询热度</h2>
+              <span id="activityHeatmapRange" class="log-caption"></span>
+            </div>
+            <div class="heatmap-weekdays" aria-hidden="true">
+              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+            </div>
+            <div id="activityHeatmap" class="activity-heatmap" role="grid" aria-label="最近 30 天每日查询次数"></div>
+            <div class="heatmap-legend" aria-label="查询热度图例">
+              <span>少</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>多</span>
+            </div>
+          </section>
           <div class="log-head">
             <h2>词汇薄弱点</h2>
             <span class="log-caption">按查询次数从高到低</span>
@@ -979,6 +1194,7 @@
         <p id="detailExamplesMessage" class="detail-example-message"></p>
       </section>
       <div class="detail-actions">
+        <button id="deepLearningButton" class="button button-secondary" type="button">深度解析</button>
         <button id="getExamplesButton" class="button button-primary" type="button">获取真实例句</button>
       </div>
     </section>
@@ -1019,6 +1235,17 @@
         </section>
         <p id="appearanceStatus" class="hint" role="status" aria-live="polite"></p>
       </div>
+
+      <section class="detail-section" aria-labelledby="dataBackupTitle">
+        <h3 id="dataBackupTitle">本地数据备份</h3>
+        <p class="backup-description">导出或恢复当前账号的个人词库、查询日志和学习记录；账号密码不会包含在备份中。</p>
+        <div class="data-backup-actions">
+          <button id="exportDataButton" class="button button-secondary" type="button">导出 JSON</button>
+          <button id="importDataButton" class="button button-secondary" type="button">导入 JSON</button>
+          <input id="importDataFile" class="visually-hidden" type="file" accept=".json,application/json" tabindex="-1" aria-label="选择词典备份文件">
+        </div>
+        <p id="dataBackupStatus" class="hint" role="status" aria-live="polite"></p>
+      </section>
 
       <section class="settings-about" aria-labelledby="aboutTitle">
         <h3 id="aboutTitle">关于与反馈</h3>
@@ -1073,6 +1300,35 @@
         Object.freeze({ value: "arial", label: "Arial", stack: 'Arial, "Microsoft YaHei", sans-serif' }),
         Object.freeze({ value: "verdana", label: "Verdana", stack: 'Verdana, "Microsoft YaHei", sans-serif' })
       ]);
+      const WORD_TAG_LABELS = Object.freeze({
+        zk: "中考",
+        gk: "高考",
+        cet4: "四级",
+        cet6: "六级",
+        ky: "考研",
+        toefl: "托福",
+        ielts: "雅思"
+      });
+      const WORD_PREFIXES = [
+        "counter", "under", "super", "trans", "inter", "over", "anti", "auto", "post",
+        "fore", "semi", "non", "mis", "dis", "pre", "sub", "out", "re", "un", "in",
+        "im", "il", "ir", "de", "en", "em", "co", "ex", "pro", "mid"
+      ];
+      const WORD_SUFFIXES = [
+        "ation", "ition", "ingly", "edly", "ness", "ment", "less", "ship", "hood",
+        "able", "ible", "ance", "ence", "tion", "sion", "ious", "like", "ward",
+        "wise", "ous", "ive", "ful", "ing", "ed", "er", "or", "ist", "ism",
+        "ize", "ise", "ity", "ant", "ent", "ly", "es", "en", "s", "y"
+      ];
+      const SENTENCE_STOP_WORDS = new Set(
+        "a an the this that these those i me my mine you your yours he him his she her hers it its we us our ours they them their theirs am is are was were be been being do does did have has had can could may might must shall should will would to of in on at by for from with about as into through after before between under over and or but if while because although so than then not no nor very too also just there here who whom which what when where why how all some any each every both other another such".split(" ")
+      );
+      const SENTENCE_ADJECTIVES = new Set(
+        "able beautiful big black blue bright brown careful cold dark early easy fast good great happy hot important kind large little long new old quick red small strong warm white young".split(" ")
+      );
+      const SENTENCE_VERBS = new Set(
+        "am is are was were be been being do does did have has had can could will would should may might must go goes went gone make makes made making like likes liked liking play plays played playing eat eats ate eaten eating see sees saw seen seeing read reads wrote written write writes run runs ran running work works worked working study studies studied studying help helps helped helping need needs needed want wants wanted look looks looked live lives lived feel feels felt find finds found call calls called say says said think thinks thought know knows knew known take takes took taken give gives gave given get gets got come comes came leave leaves left use uses used keep keeps kept start starts started finish finishes finished enjoy enjoys enjoyed buy buys bought teach teaches taught grow grows grew grown".split(" ")
+      );
       const PUBLIC_WORDS = Object.freeze({
         apple: Object.freeze({ word: "Apple", pronunciation: "/ˈæp.əl/", definition: "苹果；苹果树", source: "公共词库" }),
         banana: Object.freeze({ word: "Banana", pronunciation: "/bəˈnɑː.nə/", definition: "香蕉", source: "公共词库" }),
@@ -1096,6 +1352,7 @@
       let pendingWord = "";
       let detailReturnFocus = null;
       let activeDetailWord = "";
+      let activeDetailEntry = null;
       let exampleRequestId = 0;
       let activeExampleController = null;
       let settingsReturnFocus = null;
@@ -1105,6 +1362,7 @@
       let activeUtterance = null;
       let dictionaryEntries = [];
       let catalogCurrentPage = 1;
+      let catalogTagFilter = "all";
       let dictionaryByWord = new Map();
       let dictionaryLoadState = "loading";
       let searchDebounceTimer = null;
@@ -1119,20 +1377,152 @@
 
       function readUserData(userId) {
         const raw = localStorage.getItem(USER_DATA_PREFIX + userId);
-        if (!raw) return { dictionary: {}, logs: {} };
+        if (!raw) return { dictionary: {}, logs: {}, dailySearches: {} };
         const data = JSON.parse(raw);
         if (!data || typeof data !== "object" || Array.isArray(data)) {
           throw new Error("个人词库数据格式异常，请检查浏览器本地存储。");
         }
         return {
           dictionary: data.dictionary && typeof data.dictionary === "object" && !Array.isArray(data.dictionary) ? data.dictionary : {},
-          logs: data.logs && typeof data.logs === "object" && !Array.isArray(data.logs) ? data.logs : {}
+          logs: data.logs && typeof data.logs === "object" && !Array.isArray(data.logs) ? data.logs : {},
+          dailySearches: data.dailySearches && typeof data.dailySearches === "object" && !Array.isArray(data.dailySearches) ? data.dailySearches : {}
         };
       }
 
       function saveUserData() {
         if (!currentUser || !currentUserData) throw new Error("当前没有已登录账号。");
         localStorage.setItem(USER_DATA_PREFIX + currentUser.id, JSON.stringify(currentUserData));
+      }
+
+      function isRecord(value) {
+        return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+      }
+
+      function validateBackupData(payload) {
+        if (!isRecord(payload) ||
+            payload.format !== "offline-dictionary-backup" ||
+            payload.version !== 1 ||
+            !isRecord(payload.data)) {
+          throw new Error("备份文件格式不受支持。");
+        }
+        const source = payload.data;
+        if (!isRecord(source.dictionary) || !isRecord(source.logs) || !isRecord(source.dailySearches)) {
+          throw new Error("备份文件缺少有效的个人词库、查询日志或每日记录。");
+        }
+
+        const dictionary = Object.create(null);
+        Object.entries(source.dictionary).forEach(([key, entry]) => {
+          const normalized = normalizeWord(key);
+          if (!normalized || !isRecord(entry) ||
+              typeof entry.word !== "string" ||
+              typeof entry.definition !== "string" ||
+              (entry.pronunciation !== undefined && typeof entry.pronunciation !== "string")) {
+            throw new Error("备份文件中的个人词条格式无效。");
+          }
+          Object.defineProperty(dictionary, normalized, {
+            value: {
+              word: entry.word,
+              pronunciation: entry.pronunciation || "",
+              definition: entry.definition
+            },
+            enumerable: true,
+            configurable: true,
+            writable: true
+          });
+        });
+
+        const logs = Object.create(null);
+        Object.entries(source.logs).forEach(([key, entry]) => {
+          const normalized = normalizeWord(key);
+          if (!normalized || !isRecord(entry) ||
+              typeof entry.word !== "string" ||
+              !Number.isSafeInteger(entry.count) || entry.count < 0 ||
+              (entry.lastDate !== undefined && typeof entry.lastDate !== "string") ||
+              (entry.lastSearchedAt !== undefined && typeof entry.lastSearchedAt !== "string") ||
+              (entry.isNew !== undefined && typeof entry.isNew !== "boolean")) {
+            throw new Error("备份文件中的查询日志格式无效。");
+          }
+          Object.defineProperty(logs, normalized, {
+            value: {
+              word: entry.word,
+              count: entry.count,
+              lastDate: entry.lastDate || "",
+              lastSearchedAt: entry.lastSearchedAt || "",
+              ...(entry.isNew === undefined ? {} : { isNew: entry.isNew })
+            },
+            enumerable: true,
+            configurable: true,
+            writable: true
+          });
+        });
+
+        const dailySearches = Object.create(null);
+        Object.entries(source.dailySearches).forEach(([date, count]) => {
+          const parsedDate = new Date(`${date}T00:00:00Z`);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+              Number.isNaN(parsedDate.getTime()) ||
+              parsedDate.toISOString().slice(0, 10) !== date ||
+              !Number.isSafeInteger(count) || count < 0) {
+            throw new Error("备份文件中的每日查询记录格式无效。");
+          }
+          Object.defineProperty(dailySearches, date, {
+            value: count,
+            enumerable: true,
+            configurable: true,
+            writable: true
+          });
+        });
+        return { dictionary, logs, dailySearches };
+      }
+
+      function exportCurrentUserData() {
+        const status = $("dataBackupStatus");
+        try {
+          if (!currentUser || !currentUserData) throw new Error("请先登录账号。");
+          const backup = {
+            format: "offline-dictionary-backup",
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            data: currentUserData
+          };
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `dictionary-backup-${today()}.json`;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 0);
+          status.textContent = "备份文件已开始下载。";
+        } catch (error) {
+          status.textContent = `导出失败：${error.message}`;
+        }
+      }
+
+      async function importCurrentUserData(event) {
+        const input = event.currentTarget;
+        const status = $("dataBackupStatus");
+        const file = input.files && input.files[0];
+        if (!file) return;
+        try {
+          if (!currentUser) throw new Error("请先登录账号。");
+          const payload = JSON.parse(await file.text());
+          const importedData = validateBackupData(payload);
+          if (!window.confirm("导入会覆盖当前账号的个人词库、查询日志和每日查询记录，确定继续吗？")) return;
+          localStorage.setItem(USER_DATA_PREFIX + currentUser.id, JSON.stringify(importedData));
+          currentUserData = importedData;
+          updateReviewCount();
+          renderLogs();
+          const query = $("searchInput").value.trim();
+          if (query) searchDictionary(query);
+          if (!$("catalogPage").classList.contains("hidden")) renderDictionaryCatalog();
+          status.textContent = "数据导入成功，当前账号的数据已恢复。";
+        } catch (error) {
+          status.textContent = `导入失败：${error.message}`;
+        } finally {
+          input.value = "";
+        }
       }
 
       function normalizeWord(word) {
@@ -1359,6 +1749,7 @@
       function switchPage(page) {
         $("dictionaryPage").classList.toggle("hidden", page !== "dictionary");
         $("catalogPage").classList.toggle("hidden", page !== "catalog");
+        $("deepLearningPage").classList.toggle("hidden", page !== "learning");
         $("logsPage").classList.toggle("hidden", page !== "logs");
         $("reviewPage").classList.toggle("hidden", page !== "review");
         document.querySelectorAll(".tab").forEach((tab) => {
@@ -1382,21 +1773,36 @@
       }
 
       function createSpeakerButton(word) {
-        const button = document.createElement("button");
-        button.className = "speak-button button button-secondary";
-        button.type = "button";
-        button.setAttribute("aria-label", `朗读 ${word}`);
-        button.title = `朗读 ${word}`;
+        const controls = document.createElement("span");
+        controls.className = "speaker-controls";
+        const normalButton = document.createElement("button");
+        normalButton.className = "speak-button button button-secondary";
+        normalButton.type = "button";
+        normalButton.setAttribute("aria-label", `朗读 ${word}`);
+        normalButton.title = `正常语速朗读 ${word}`;
         const icon = document.createElement("i");
         icon.className = "fa-solid fa-volume-high";
         icon.setAttribute("aria-hidden", "true");
-        button.append(icon);
-        button.addEventListener("click", (event) => {
+        normalButton.append(icon);
+        normalButton.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
-          speakWord(word);
+          speakWord(word, 0.9);
         });
-        return button;
+
+        const slowButton = document.createElement("button");
+        slowButton.className = "speak-button speak-button-slow button button-secondary";
+        slowButton.type = "button";
+        slowButton.textContent = "慢速";
+        slowButton.setAttribute("aria-label", `慢速朗读 ${word}`);
+        slowButton.title = `半速朗读 ${word}`;
+        slowButton.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          speakWord(word, 0.45);
+        });
+        controls.append(normalButton, slowButton);
+        return controls;
       }
 
       function warmSpeechVoices() {
@@ -1409,7 +1815,7 @@
         }
       }
 
-      function speakWord(word) {
+      function speakWord(word, rate) {
         const status = $("speechStatus");
         if (!("speechSynthesis" in window) ||
             !window.speechSynthesis ||
@@ -1427,7 +1833,7 @@
         try {
           const utterance = new SpeechSynthesisUtterance(word);
           utterance.lang = 'en-US';
-          utterance.rate = 0.9;
+          utterance.rate = typeof rate === "number" && rate > 0 ? rate : 0.9;
           activeUtterance = utterance;
           clearMessage(status);
           utterance.onstart = () => {
@@ -1472,7 +1878,42 @@
         heading.append(pronunciation);
       }
 
-      function createResultCard(entry, extraClass) {
+      function getQueryCount(word) {
+        if (!currentUserData) return 0;
+        const normalized = normalizeWord(word);
+        const log = Object.prototype.hasOwnProperty.call(currentUserData.logs, normalized)
+          ? currentUserData.logs[normalized]
+          : null;
+        const count = log ? Number(log.count) : 0;
+        return Number.isSafeInteger(count) && count > 0 ? count : 0;
+      }
+
+      function getWordTagCodes(tagValue) {
+        if (typeof tagValue !== "string") return [];
+        return [...new Set(tagValue.toLowerCase().split(/\s+/).filter((code) =>
+          Object.prototype.hasOwnProperty.call(WORD_TAG_LABELS, code)
+        ))];
+      }
+
+      function createWordTagBadges(tagValue) {
+        const codes = getWordTagCodes(tagValue);
+        if (!codes.length) return null;
+        const wrapper = document.createElement("div");
+        wrapper.className = "word-tags";
+        codes.forEach((code) => {
+          const badge = document.createElement("span");
+          badge.className = "word-tag";
+          if (code === "ky") badge.classList.add("word-tag-purple");
+          else if (code === "cet4" || code === "cet6") badge.classList.add("word-tag-blue");
+          else if (code === "zk" || code === "gk") badge.classList.add("word-tag-green");
+          else badge.classList.add("word-tag-orange");
+          badge.textContent = WORD_TAG_LABELS[code];
+          wrapper.append(badge);
+        });
+        return wrapper;
+      }
+
+      function createResultCard(entry, extraClass, includeQueryCount) {
         const card = document.createElement("article");
         card.className = `result-card${extraClass ? ` ${extraClass}` : ""}`;
         const top = document.createElement("div");
@@ -1480,6 +1921,8 @@
         const heading = document.createElement("div");
         heading.append(createWordHeading(entry.word));
         appendPronunciation(heading, entry.pronunciation);
+        const tagBadges = createWordTagBadges(entry.tag);
+        if (tagBadges) heading.append(tagBadges);
         const badge = document.createElement("span");
         badge.className = "badge";
         badge.textContent = entry.source;
@@ -1492,7 +1935,16 @@
         detailButton.setAttribute("aria-haspopup", "dialog");
         detailButton.setAttribute("aria-label", `查看 ${entry.word} 的详情`);
         detailButton.addEventListener("click", () => openWordDetail(entry, detailButton));
-        actions.append(badge, detailButton);
+        actions.append(badge);
+        if (includeQueryCount) {
+          const queryCount = getQueryCount(entry.word);
+          const queryCountBadge = document.createElement("span");
+          queryCountBadge.className = "lookup-count-badge";
+          queryCountBadge.textContent = queryCount ? `已查 ${queryCount} 次` : "首次查询";
+          queryCountBadge.setAttribute("aria-label", queryCount ? `已查询 ${queryCount} 次` : "尚未查询");
+          actions.append(queryCountBadge);
+        }
+        actions.append(detailButton);
         top.append(heading, actions);
         const translation = document.createElement("p");
         translation.className = "definition";
@@ -1523,6 +1975,246 @@
         }).filter(Boolean);
       }
 
+      function analyzeWordParts(word) {
+        const value = typeof word === "string" ? word.trim() : "";
+        if (!value) return [];
+        if (!/^[a-z]+$/i.test(value)) return [{ label: "整词", value }];
+
+        const normalized = value.toLowerCase();
+        const prefix = WORD_PREFIXES.find((candidate) =>
+          normalized.startsWith(candidate) && value.length - candidate.length >= 3
+        ) || "";
+        const remaining = value.slice(prefix.length);
+        const remainingLower = remaining.toLowerCase();
+        const suffix = WORD_SUFFIXES.find((candidate) =>
+          remainingLower.endsWith(candidate) && remaining.length - candidate.length >= 3
+        ) || "";
+        const root = suffix ? remaining.slice(0, remaining.length - suffix.length) : remaining;
+        const parts = [];
+
+        if (prefix) parts.push({ label: "前缀", value: value.slice(0, prefix.length) });
+        if (root) parts.push({ label: "词根/词干", value: root });
+        if (suffix) parts.push({ label: "后缀", value: remaining.slice(remaining.length - suffix.length) });
+        return parts;
+      }
+
+      function renderWordParts(word) {
+        const container = $("learningWordParts");
+        container.replaceChildren();
+        if (!word) {
+          const empty = document.createElement("p");
+          empty.className = "empty-state";
+          empty.textContent = "选择单词后显示常见拼写拆解。";
+          container.append(empty);
+          return;
+        }
+
+        analyzeWordParts(word).forEach((part, index) => {
+          if (index > 0) {
+            const plus = document.createElement("span");
+            plus.className = "learning-part-plus";
+            plus.setAttribute("aria-hidden", "true");
+            plus.textContent = "+";
+            container.append(plus);
+          }
+          const item = document.createElement("span");
+          item.className = "learning-part";
+          const label = document.createElement("span");
+          label.className = "learning-part-label";
+          label.textContent = part.label;
+          const value = document.createElement("span");
+          value.className = "learning-part-value";
+          value.textContent = part.value;
+          item.append(label, value);
+          container.append(item);
+        });
+      }
+
+      function renderDerivativeTree(entry) {
+        const container = $("learningDerivativeTree");
+        container.replaceChildren();
+        if (!entry || !entry.word) {
+          const empty = document.createElement("p");
+          empty.className = "empty-state";
+          empty.textContent = "选择单词后查看词形变化。";
+          container.append(empty);
+          return;
+        }
+
+        const root = document.createElement("div");
+        root.className = "derivative-root";
+        root.textContent = entry.word;
+        container.append(root);
+
+        const derivatives = parseExchange(entry.exchange);
+        if (!derivatives.length) {
+          const empty = document.createElement("p");
+          empty.className = "learning-note";
+          empty.textContent = "词库中暂无该词的词形变化数据。";
+          container.append(empty);
+          return;
+        }
+
+        const list = document.createElement("ul");
+        list.className = "derivative-list";
+        derivatives.forEach(({ label, value }) => {
+          const item = document.createElement("li");
+          item.className = "derivative-item";
+          const type = document.createElement("span");
+          type.className = "derivative-label";
+          type.textContent = `${label}：`;
+          const wordValue = document.createElement("span");
+          wordValue.className = "derivative-value";
+          wordValue.textContent = value;
+          item.append(type, wordValue);
+          list.append(item);
+        });
+        container.append(list);
+      }
+
+      function renderDeepLearning(entry) {
+        const word = entry && typeof entry.word === "string" ? entry.word.trim() : "";
+        $("learningWordInput").value = word;
+        $("learningWordTitle").textContent = word || "尚未选择单词";
+        $("learningWordTranslation").textContent = entry && (entry.translation || entry.definition)
+          ? (entry.translation || entry.definition)
+          : (word ? "未在本地词库找到释义；以下拆解仅供拼写学习参考。" : "可从详情弹窗进入，或在上方输入单词。");
+        const source = $("learningWordSource");
+        source.textContent = entry && entry.source ? entry.source : "";
+        source.classList.toggle("hidden", !entry || !entry.source);
+        renderWordParts(word);
+        renderDerivativeTree(entry);
+      }
+
+      function findLearningEntry(word) {
+        const normalized = normalizeWord(word);
+        const dictionaryEntry = dictionaryByWord.get(normalized);
+        if (dictionaryEntry) return dictionaryEntry;
+
+        const publicEntry = PUBLIC_WORDS[normalized];
+        if (publicEntry) {
+          return {
+            ...publicEntry,
+            translation: publicEntry.definition,
+            exchange: ""
+          };
+        }
+
+        const personalEntry = currentUserData && currentUserData.dictionary[normalized];
+        if (personalEntry) {
+          return {
+            ...personalEntry,
+            word: personalEntry.word || word.trim(),
+            pronunciation: personalEntry.pronunciation || "",
+            translation: personalEntry.definition || "",
+            exchange: "",
+            source: "个人词库"
+          };
+        }
+
+        return {
+          word: word.trim(),
+          translation: "",
+          definition: "",
+          exchange: "",
+          source: "拼写分析"
+        };
+      }
+
+      function isLikelyVerb(word) {
+        if (SENTENCE_VERBS.has(word)) return true;
+        return /(?:ed|ing|ate|ify|ise|ize)$/.test(word);
+      }
+
+      function hasVerbExchange(word) {
+        const entry = dictionaryByWord.get(word);
+        return !!entry && parseExchange(entry.exchange)
+          .some(({ label }) => label === "过去式" || label === "过去分词" || label === "现在分词");
+      }
+
+      function analyzeSentence(sentence) {
+        const tokens = Array.from(sentence.matchAll(/[A-Za-z]+(?:'[A-Za-z]+)?/g))
+          .map((match) => ({
+            text: match[0],
+            index: match.index,
+            normalized: match[0].toLowerCase()
+          }));
+        const subjectPronouns = new Set(["i", "you", "he", "she", "it", "we", "they"]);
+        const objectPronouns = new Set(["me", "you", "him", "her", "it", "us", "them"]);
+        const isSubjectCandidate = (token) =>
+          subjectPronouns.has(token.normalized) ||
+          (!SENTENCE_STOP_WORDS.has(token.normalized) &&
+            !SENTENCE_ADJECTIVES.has(token.normalized) &&
+            !token.normalized.endsWith("ly"));
+        const explicitVerbIndex = tokens.findIndex((token) => isLikelyVerb(token.normalized));
+        const verbIndex = explicitVerbIndex >= 0
+          ? explicitVerbIndex
+          : tokens.findIndex((token, index) =>
+            index > 0 &&
+            hasVerbExchange(token.normalized) &&
+            tokens.slice(0, index).some(isSubjectCandidate)
+          );
+        const isObjectCandidate = (token) =>
+          objectPronouns.has(token.normalized) ||
+          (!SENTENCE_STOP_WORDS.has(token.normalized) &&
+            !SENTENCE_ADJECTIVES.has(token.normalized) &&
+            !token.normalized.endsWith("ly") &&
+            !isLikelyVerb(token.normalized));
+
+        const subjectIndex = verbIndex > 0
+          ? tokens.findIndex((token, index) => index < verbIndex && isSubjectCandidate(token))
+          : -1;
+        const objectIndex = verbIndex >= 0
+          ? tokens.findIndex((token, index) => index > verbIndex && isObjectCandidate(token))
+          : -1;
+        const roles = new Map();
+        if (subjectIndex >= 0) roles.set(tokens[subjectIndex].index, "主语");
+        if (verbIndex >= 0) roles.set(tokens[verbIndex].index, "谓语");
+        if (objectIndex >= 0) roles.set(tokens[objectIndex].index, "宾语");
+
+        const highlighted = $("sentenceHighlighted");
+        highlighted.replaceChildren();
+        let cursor = 0;
+        tokens.forEach((token) => {
+          highlighted.append(document.createTextNode(sentence.slice(cursor, token.index)));
+          const role = roles.get(token.index);
+          if (role || !SENTENCE_STOP_WORDS.has(token.normalized)) {
+            const mark = document.createElement("mark");
+            mark.className = "sentence-highlight";
+            if (role) mark.dataset.role = role;
+            mark.textContent = token.text;
+            highlighted.append(mark);
+          } else {
+            highlighted.append(document.createTextNode(token.text));
+          }
+          cursor = token.index + token.text.length;
+        });
+        highlighted.append(document.createTextNode(sentence.slice(cursor)));
+
+        const structure = $("sentenceStructure");
+        structure.replaceChildren();
+        [
+          ["主语（推测）", subjectIndex >= 0 ? tokens[subjectIndex].text : "未识别"],
+          ["谓语（推测）", verbIndex >= 0 ? tokens[verbIndex].text : "未识别"],
+          ["宾语（推测）", objectIndex >= 0 ? tokens[objectIndex].text : "未识别"]
+        ].forEach(([label, value]) => {
+          const item = document.createElement("li");
+          const strong = document.createElement("strong");
+          strong.textContent = label;
+          const text = document.createElement("span");
+          text.textContent = value;
+          item.append(strong, text);
+          structure.append(item);
+        });
+
+        $("sentenceAnalysisNote").textContent = tokens.length
+          ? (verbIndex >= 0
+            ? "结果由离线规则推测，系动词、倒装、从句和复杂时态可能无法准确识别。"
+            : "未找到明显的谓语动词，主谓宾判断可能不完整。")
+          : "没有识别到英文单词，请输入英文句子后重试。";
+        $("sentenceAnalysisResult").classList.remove("hidden");
+      }
+
       function resetDetailExamples() {
         exampleRequestId += 1;
         if (activeExampleController) {
@@ -1544,6 +2236,7 @@
         const definition = typeof entry.definition === "string" ? entry.definition.trim() : "";
 
         activeDetailWord = entry.word || "";
+        activeDetailEntry = entry;
         $("detailWord").textContent = entry.word || "";
         $("detailPronunciation").textContent = entry.pronunciation || "";
         $("detailTranslation").textContent = translation || definition || "暂无中文释义";
@@ -1572,6 +2265,7 @@
         if (modal.classList.contains("hidden")) return;
         resetDetailExamples();
         activeDetailWord = "";
+        activeDetailEntry = null;
         modal.classList.add("hidden");
         document.body.classList.remove("modal-open");
         if (detailReturnFocus && detailReturnFocus.isConnected) {
@@ -1580,12 +2274,46 @@
         detailReturnFocus = null;
       }
 
+      function openDeepLearningFromDetail() {
+        if (!activeDetailEntry) return;
+        const entry = activeDetailEntry;
+        closeWordDetail();
+        renderDeepLearning(entry);
+        switchPage("learning");
+      }
+
       function renderDetailExamples(examples, message) {
         const list = $("detailExamples");
         list.replaceChildren();
         examples.forEach((example) => {
           const item = document.createElement("li");
-          item.textContent = example;
+          const parts = example.split(/([A-Za-z]+(?:['’][A-Za-z]+)*)/g);
+          parts.forEach((part) => {
+            if (!/^[A-Za-z]+(?:['’][A-Za-z]+)*$/.test(part)) {
+              item.append(document.createTextNode(part));
+              return;
+            }
+            const word = document.createElement("span");
+            word.className = "example-word";
+            word.textContent = part;
+            word.setAttribute("role", "button");
+            word.tabIndex = 0;
+            word.setAttribute("aria-label", `查询单词 ${part}`);
+            const lookup = (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              closeWordDetail();
+              $("searchInput").value = part;
+              switchPage("dictionary");
+              executeSearchAndLog(part);
+              $("searchInput").focus();
+            };
+            word.addEventListener("click", lookup);
+            word.addEventListener("keydown", (event) => {
+              if (event.key === "Enter" || event.key === " ") lookup(event);
+            });
+            item.append(word);
+          });
           list.append(item);
         });
         $("detailExamplesMessage").textContent = message;
@@ -1684,7 +2412,7 @@
 
       function renderResult(entry) {
         const result = $("searchResult");
-        result.replaceChildren(createResultCard(entry));
+        result.replaceChildren(createResultCard(entry, "", true));
       }
 
       function appendResultNotice(result, text) {
@@ -1703,7 +2431,7 @@
 
         result.replaceChildren();
         if (matches.length) {
-          matches.forEach((entry) => result.append(createResultCard(entry)));
+          matches.forEach((entry) => result.append(createResultCard(entry, "", true)));
         }
 
         if (hasMore) {
@@ -1770,12 +2498,18 @@
         renderSearchResults(localResults.matches, localResults.hasMore, query);
       }
 
+      function getCatalogEntries() {
+        if (catalogTagFilter === "all") return dictionaryEntries;
+        return dictionaryEntries.filter((entry) => getWordTagCodes(entry.tag).includes(catalogTagFilter));
+      }
+
       function renderDictionaryCatalog() {
         const status = $("catalogStatus");
         const list = $("catalogList");
         const previousButton = $("catalogPrevious");
         const nextButton = $("catalogNext");
         const pageInfo = $("catalogPageInfo");
+        const entries = getCatalogEntries();
 
         list.replaceChildren();
         if (dictionaryLoadState === "loading") {
@@ -1792,22 +2526,22 @@
           nextButton.disabled = true;
           return;
         }
-        if (!dictionaryEntries.length) {
-          status.textContent = "公共词库暂无词条。";
+        if (!entries.length) {
+          status.textContent = dictionaryEntries.length ? "该级别暂无词条。" : "公共词库暂无词条。";
           pageInfo.textContent = "0 条";
           previousButton.disabled = true;
           nextButton.disabled = true;
           return;
         }
 
-        const pageCount = Math.ceil(dictionaryEntries.length / DICTIONARY_PAGE_SIZE);
+        const pageCount = Math.ceil(entries.length / DICTIONARY_PAGE_SIZE);
         catalogCurrentPage = Math.min(Math.max(catalogCurrentPage, 1), pageCount);
         const start = (catalogCurrentPage - 1) * DICTIONARY_PAGE_SIZE;
-        dictionaryEntries
+        entries
           .slice(start, start + DICTIONARY_PAGE_SIZE)
           .forEach((entry) => list.append(createResultCard(entry)));
 
-        status.textContent = `共 ${dictionaryEntries.length.toLocaleString()} 个词条`;
+        status.textContent = `共 ${entries.length.toLocaleString()} 个词条`;
         pageInfo.textContent = `第 ${catalogCurrentPage} / ${pageCount} 页`;
         previousButton.disabled = catalogCurrentPage === 1;
         nextButton.disabled = catalogCurrentPage === pageCount;
@@ -1834,6 +2568,7 @@
               translation: entry.translation,
               definition: typeof entry.definition === "string" ? entry.definition : "",
               exchange: typeof entry.exchange === "string" ? entry.exchange : "",
+              tag: typeof entry.tag === "string" ? entry.tag : "",
               source: "公共词库"
             };
           });
@@ -2049,34 +2784,105 @@
       }
 
       function addToLog(word) {
-        if (!currentUserData) return;
+        if (!currentUser || !currentUserData) return "当前没有已登录账号，未能记录本次查询。";
         const normalized = normalizeWord(word);
-        if (!normalized) return;
-        const log = currentUserData.logs[normalized] || { word: word.trim(), count: 0, lastDate: "" };
-        log.word = word.trim();
-        log.count += 1;
-        log.lastDate = today();
-        if (log.count >= NEW_WORD_LOOKUP_THRESHOLD && log.isNew !== false) {
-          log.isNew = true;
-        }
-        currentUserData.logs[normalized] = log;
+        if (!normalized) return "";
 
         try {
-          saveUserData();
+          const latestData = readUserData(currentUser.id);
+          const previousLog = Object.prototype.hasOwnProperty.call(latestData.logs, normalized)
+            ? latestData.logs[normalized]
+            : null;
+          const existingLog = previousLog && typeof previousLog === "object" && !Array.isArray(previousLog)
+            ? previousLog
+            : {};
+          const storedCount = Number(existingLog.count);
+          const count = Number.isSafeInteger(storedCount) && storedCount >= 0 ? storedCount + 1 : 1;
+          const date = today();
+          const log = {
+            ...existingLog,
+            word: word.trim(),
+            count,
+            lastDate: date,
+            lastSearchedAt: new Date().toISOString()
+          };
+          if (count >= NEW_WORD_LOOKUP_THRESHOLD && log.isNew !== false) {
+            log.isNew = true;
+          }
+          Object.defineProperty(latestData.logs, normalized, {
+            value: log,
+            enumerable: true,
+            configurable: true,
+            writable: true
+          });
+          const dailyCount = Number(latestData.dailySearches[date]);
+          Object.defineProperty(latestData.dailySearches, date, {
+            value: Number.isSafeInteger(dailyCount) && dailyCount >= 0 ? dailyCount + 1 : 1,
+            enumerable: true,
+            configurable: true,
+            writable: true
+          });
+          localStorage.setItem(USER_DATA_PREFIX + currentUser.id, JSON.stringify(latestData));
+          currentUserData = latestData;
         } catch (error) {
-          showInlineError($("searchResult"), `查询日志保存失败：${error.message}`);
-          return;
+          console.error("查询日志保存失败：", error);
+          return `查询日志保存失败：${error.message}`;
         }
         updateReviewCount();
+        return "";
       }
 
-      function performLookup(word) {
-        const query = word.trim();
-        if (!normalizeWord(query)) return;
+      function executeSearchAndLog(query) {
+        const searchQuery = typeof query === "string" ? query.trim() : "";
+        if (!normalizeWord(searchQuery)) return;
         clearTimeout(searchDebounceTimer);
-        const results = getLocalSearchMatches(query);
-        renderSearchResults(results.matches, results.hasMore, query);
-        addToLog(query);
+        const results = getLocalSearchMatches(searchQuery);
+        const logError = addToLog(searchQuery);
+        renderSearchResults(results.matches, results.hasMore, searchQuery);
+        if (logError) showInlineError($("searchResult"), logError);
+      }
+
+      function renderActivityHeatmap() {
+        const grid = $("activityHeatmap");
+        const startDate = new Date();
+        startDate.setHours(12, 0, 0, 0);
+        startDate.setDate(startDate.getDate() - 29);
+        const dates = [];
+        for (let index = 0; index < 30; index += 1) {
+          const date = new Date(startDate);
+          date.setDate(startDate.getDate() + index);
+          dates.push(date);
+        }
+
+        const firstWeekday = (dates[0].getDay() + 6) % 7;
+        const dayCounts = dates.map((date) => {
+          const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+          const count = Number(currentUserData.dailySearches[key]);
+          return {
+            key,
+            count: Number.isSafeInteger(count) && count > 0 ? count : 0
+          };
+        });
+        const maxCount = Math.max(0, ...dayCounts.map((day) => day.count));
+        grid.replaceChildren();
+        for (let index = 0; index < firstWeekday; index += 1) {
+          const blank = document.createElement("span");
+          blank.className = "heatmap-blank";
+          blank.setAttribute("aria-hidden", "true");
+          grid.append(blank);
+        }
+        dayCounts.forEach(({ key, count }) => {
+          const cell = document.createElement("span");
+          const level = count === 0 ? 0 : Math.min(4, Math.ceil((count / maxCount) * 4));
+          cell.className = "heatmap-cell";
+          cell.dataset.level = String(level);
+          cell.setAttribute("role", "gridcell");
+          cell.setAttribute("aria-label", `${key}：${count} 次查询`);
+          cell.title = `${key}：${count} 次查询`;
+          grid.append(cell);
+        });
+        const formatDate = (date) => `${date.getMonth() + 1}月${date.getDate()}日`;
+        $("activityHeatmapRange").textContent = `${formatDate(dates[0])} — ${formatDate(dates[dates.length - 1])}`;
       }
 
       function renderLogs() {
@@ -2086,6 +2892,7 @@
         updateReviewCount();
         $("totalSearches").textContent = String(entries.reduce((sum, entry) => sum + entry.count, 0));
         $("uniqueWords").textContent = String(entries.length);
+        renderActivityHeatmap();
         const list = $("logList");
         list.replaceChildren();
         if (!entries.length) {
@@ -2208,8 +3015,7 @@
 
       $("searchForm").addEventListener("submit", (event) => {
         event.preventDefault();
-        clearTimeout(searchDebounceTimer);
-        performLookup($("searchInput").value);
+        executeSearchAndLog($("searchInput").value);
       });
 
       $("searchInput").addEventListener("input", (event) => {
@@ -2229,14 +3035,27 @@
       });
       $("searchInput").addEventListener("keydown", (event) => {
         if (event.isComposing) return;
-        if (event.key === "Enter" || event.key === " " || event.code === "Space") {
-          event.preventDefault();
-          performLookup($("searchInput").value);
-        }
+        const isEnter = event.key === "Enter";
+        const isSpace = event.key === " " || event.key === "Space" || event.code === "Space";
+        if (!isEnter && !isSpace) return;
+        event.preventDefault();
+        if (event.repeat) return;
+        executeSearchAndLog($("searchInput").value);
       });
 
       document.querySelectorAll(".tab").forEach((tab) => {
         tab.addEventListener("click", () => switchPage(tab.dataset.page));
+      });
+
+      $("learningWordForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const word = $("learningWordInput").value.trim();
+        if (!word) return;
+        renderDeepLearning(findLearningEntry(word));
+      });
+      $("sentenceAnalysisForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        analyzeSentence($("sentenceInput").value.trim());
       });
 
       $("catalogPrevious").addEventListener("click", () => {
@@ -2244,9 +3063,22 @@
         catalogCurrentPage -= 1;
         renderDictionaryCatalog();
       });
+      document.querySelectorAll(".catalog-filter").forEach((button) => {
+        button.addEventListener("click", () => {
+          catalogTagFilter = button.dataset.catalogTag;
+          catalogCurrentPage = 1;
+          document.querySelectorAll(".catalog-filter").forEach((filterButton) => {
+            const active = filterButton === button;
+            filterButton.classList.toggle("active", active);
+            filterButton.setAttribute("aria-pressed", String(active));
+          });
+          renderDictionaryCatalog();
+        });
+      });
       $("catalogNext").addEventListener("click", () => {
-        if (!dictionaryEntries.length) return;
-        const pageCount = Math.ceil(dictionaryEntries.length / DICTIONARY_PAGE_SIZE);
+        const entries = getCatalogEntries();
+        if (!entries.length) return;
+        const pageCount = Math.ceil(entries.length / DICTIONARY_PAGE_SIZE);
         if (catalogCurrentPage >= pageCount) return;
         catalogCurrentPage += 1;
         renderDictionaryCatalog();
@@ -2261,6 +3093,12 @@
       $("settingsModal").addEventListener("click", (event) => {
         if (event.target === $("settingsModal")) closeSettingsModal();
       });
+      $("exportDataButton").addEventListener("click", exportCurrentUserData);
+      $("importDataButton").addEventListener("click", () => {
+        $("importDataFile").value = "";
+        $("importDataFile").click();
+      });
+      $("importDataFile").addEventListener("change", importCurrentUserData);
       $("feedbackForm").addEventListener("submit", (event) => {
         event.preventDefault();
         const content = $("feedbackText").value;
@@ -2274,6 +3112,7 @@
         showToast("感谢您的反馈！已为您唤起邮件应用。");
       });
       $("detailCloseButton").addEventListener("click", closeWordDetail);
+      $("deepLearningButton").addEventListener("click", openDeepLearningFromDetail);
       $("wordDetailModal").addEventListener("click", (event) => {
         if (event.target === $("wordDetailModal")) closeWordDetail();
       });
