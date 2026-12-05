@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>随身词典 · 离线学习</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2738;
+      --muted: #6e7889;
+      --line: #e6eaf1;
+      --paper: #fff;
+      --canvas: #f5f7fb;
+      --brand: #4c63d9;
+      --brand-dark: #394fc3;
+      --brand-soft: #eef0ff;
+      --green: #23845c;
+      --red: #b94343;
+      --shadow: 0 16px 42px rgba(32, 48, 86, .08);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--canvas); color: var(--ink); }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(100% - 32px, 960px); margin: 0 auto; padding: 28px 0 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 26px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 14px; background: var(--brand); color: white; font-size: 21px; box-shadow: 0 7px 16px #4c63d944; }
+    .brand-name { margin: 0; font-size: 18px; font-weight: 750; letter-spacing: -.3px; }
+    .brand-caption { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .offline-pill { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid #dceee5; border-radius: 999px; background: #f3fbf7; color: #26714f; font-size: 12px; white-space: nowrap; }
+    .offline-pill::before { width: 7px; height: 7px; border-radius: 50%; background: #36a875; content: ""; }
+    .card { border: 1px solid var(--line); border-radius: 20px; background: var(--paper); box-shadow: var(--shadow); }
+    .auth-card { width: min(100%, 470px); margin: 38px auto; padding: 30px; }
+    .eyebrow { margin: 0 0 8px; color: var(--brand); font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+    h1, h2, h3, p { overflow-wrap: anywhere; }
+    .auth-card h1 { margin: 0; font-size: 27px; letter-spacing: -.7px; }
+    .subheading { margin: 9px 0 24px; color: var(--muted); line-height: 1.65; font-size: 14px; }
+    .field { display: grid; gap: 7px; margin: 15px 0; }
+    .field label { color: #3a4558; font-size: 13px; font-weight: 650; }
+    .field input, .field textarea, .search-input {
+      width: 100%; padding: 12px 13px; border: 1px solid #dce2ec; border-radius: 11px; outline: none; background: #fff; color: var(--ink); transition: border-color .15s, box-shadow .15s;
+    }
+    .field textarea { min-height: 100px; resize: vertical; }
+    .field input:focus, .field textarea:focus, .search-input:focus { border-color: #8795ee; box-shadow: 0 0 0 3px #4c63d91a; }
+    .hint { margin: -1px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 10px 15px; border: 1px solid transparent; border-radius: 11px; font-weight: 700; transition: background .15s, border-color .15s; }
+    .button-primary { background: var(--brand); color: #fff; }
+    .button-primary:hover { background: var(--brand-dark); }
+    .button-secondary { border-color: var(--line); background: white; color: #43506a; }
+    .button-secondary:hover { background: #f8f9fc; }
+    .button-link { min-height: auto; padding: 8px; background: transparent; color: var(--brand); }
+    .button-block { width: 100%; margin-top: 6px; }
+    .auth-switch { display: flex; justify-content: center; align-items: center; gap: 3px; margin-top: 18px; color: var(--muted); font-size: 13px; }
+    .notice { margin-top: 20px; padding: 12px 13px; border: 1px solid #e8eaf5; border-radius: 11px; background: #f8f9ff; color: #626d85; font-size: 12px; line-height: 1.65; }
+    .notice strong { color: #414e70; }
+    .message { display: none; margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+    .message.show { display: block; }
+    .message.error { background: #fff1f1; color: var(--red); }
+    .message.success { background: #effaf4; color: var(--green); }
+    .app-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 32px 0 22px; }
+    .app-header h1 { margin: 0; font-size: clamp(26px, 5vw, 36px); letter-spacing: -1px; }
+    .app-header p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+    .user-box { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+    .avatar { display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; border-radius: 12px; background: var(--brand-soft); color: var(--brand); font-weight: 800; }
+    .tabs { display: flex; gap: 5px; width: fit-content; max-width: 100%; margin-bottom: 17px; padding: 5px; border: 1px solid var(--line); border-radius: 13px; background: #edf0f6; }
+    .tab { padding: 9px 14px; border: 0; border-radius: 9px; background: transparent; color: #697488; font-size: 13px; font-weight: 700; }
+    .tab.active { background: white; color: var(--brand); box-shadow: 0 2px 6px #24304a12; }
+    .panel { padding: clamp(18px, 4vw, 28px); }
+    .search-row { display: flex; gap: 10px; }
+    .search-input { min-width: 0; min-height: 48px; font-size: 15px; }
+    .search-row .button { min-width: 92px; }
+    .search-help { margin: 10px 1px 0; color: var(--muted); font-size: 12px; }
+    .result { display: grid; gap: 10px; margin-top: 20px; }
+    .result-card { margin-top: 0; padding: 19px; border: 1px solid var(--line); border-radius: 14px; background: #fcfcfe; }
+    .result-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .word-title { margin: 0; font-size: 25px; letter-spacing: -.45px; }
+    .pronunciation { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .definition { margin: 15px 0 0; color: #465166; line-height: 1.7; white-space: pre-wrap; }
+    .badge { display: inline-flex; padding: 6px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-size: 11px; font-weight: 750; white-space: nowrap; }
+    .not-found { padding: 18px; border: 1px dashed #d9deeb; border-radius: 14px; background: #fafbfe; }
+    .not-found h3 { margin: 0 0 5px; font-size: 16px; }
+    .not-found p { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .add-form { margin-top: 14px; padding: 17px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+    .add-form h3 { margin: 0 0 10px; font-size: 15px; }
+    .add-actions { display: flex; gap: 9px; margin-top: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 17px; }
+    .stat-card { padding: 17px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+    .stat-label { color: var(--muted); font-size: 12px; }
+    .stat-value { display: block; margin-top: 6px; font-size: 25px; font-weight: 800; letter-spacing: -.6px; }
+    .log-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 10px; }
+    .log-head h2 { margin: 0; font-size: 17px; }
+    .log-caption { color: var(--muted); font-size: 12px; }
+    .log-list { display: grid; gap: 9px; }
+    .log-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .log-word { margin: 0; font-weight: 750; }
+    .log-definition { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .log-meta { text-align: right; white-space: nowrap; }
+    .log-count { display: block; color: var(--brand); font-size: 13px; font-weight: 800; }
+    .log-date { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .empty-state { padding: 32px 14px; color: var(--muted); text-align: center; font-size: 13px; }
+    .usage { margin-top: 18px; padding: 15px 17px; border: 1px solid #e5e9f4; border-radius: 14px; background: #fafbff; color: #667187; font-size: 12px; line-height: 1.75; }
+    .usage h3 { margin: 0 0 5px; color: #3d4962; font-size: 13px; }
+    .usage ol { margin: 5px 0 0; padding-left: 20px; }
+    .hidden { display: none !important; }
+    .footer { margin-top: 22px; color: #8992a2; text-align: center; font-size: 11px; line-height: 1.6; }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 24px, 960px); padding-top: 17px; }
+      .topbar { margin-bottom: 15px; }
+      .brand-icon { width: 38px; height: 38px; }
+      .brand-caption { font-size: 11px; }
+      .offline-pill { padding: 7px 9px; font-size: 11px; }
+      .auth-card { margin: 20px auto; padding: 22px 18px; }
+      .app-header { align-items: flex-start; margin-top: 24px; }
+      .user-box { gap: 7px; }
+      .user-label { display: none; }
+      .tabs { width: 100%; }
+      .tab { flex: 1; padding-inline: 8px; }
+      .search-row { gap: 7px; }
+      .search-row .button { min-width: 76px; padding-inline: 11px; }
+      .log-row { padding: 12px; }
+    }
+    @media (max-width: 370px) {
+      .offline-pill { gap: 5px; font-size: 10px; }
+      .search-row .button { min-width: 67px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">字</div>
+        <div>
+          <p class="brand-name">随身词典</p>
+          <p class="brand-caption">你的私人离线词库</p>
+        </div>
+      </div>
+      <span class="offline-pill">离线可用 · 数据仅在本机</span>
+    </header>
+
+    <main>
+      <section id="authView" class="auth-card card" aria-labelledby="authTitle">
+        <p class="eyebrow">PERSONAL OFFLINE DICTIONARY</p>
+        <h1 id="authTitle">欢迎回来</h1>
+        <p id="authDescription" class="subheading">登录后即可查词、扩充个人词库，并查看自己的学习记录。</p>
+        <div id="authMessage" class="message" role="status" aria-live="polite"></div>
+        <form id="authForm" autocomplete="on">
+          <div class="field">
+            <label for="username">用户名</label>
+            <input id="username" name="username" type="text" minlength="2" maxlength="24" autocomplete="username" required placeholder="2–24 个字符">
+            <p class="hint">用户名不区分大小写，支持中文、字母、数字、下划线和连字符。</p>
+          </div>
+          <div class="field">
+            <label for="password">密码</label>
+            <input id="password" name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required placeholder="至少 8 个字符">
+          </div>
+          <button id="authSubmit" class="button button-primary button-block" type="submit">登录</button>
+        </form>
+        <div class="auth-switch">
+          <span id="authSwitchText">还没有账号？</span>
+          <button id="authSwitch" class="button button-link" type="button">创建本地账号</button>
+        </div>
+        <div class="notice">
+          <strong>本地存储说明：</strong>账号、个人词库和查询日志只保存在当前浏览器。密码使用 Web Crypto 的 PBKDF2-SHA-256 加盐派生后保存；这适合离线原型，不等同于服务器级账号安全。请勿清除浏览器站点数据，否则本地资料会被删除。
+        </div>
+      </section>
+
+      <section id="appView" class="hidden">
+        <div class="app-header">
+          <div>
+            <p class="eyebrow">YOUR WORD SPACE</p>
+            <h1>你好，<span id="welcomeName"></span></h1>
+            <p>查一查，记下来，每天进步一点点。</p>
+          </div>
+          <div class="user-box">
+            <span class="avatar" id="avatar"></span>
+            <span class="user-label" id="userLabel"></span>
+            <button id="logoutButton" class="button button-secondary" type="button">退出</button>
+          </div>
+        </div>
+
+        <nav class="tabs" aria-label="主要页面">
+          <button class="tab active" type="button" data-page="dictionary">查词典</button>
+          <button class="tab" type="button" data-page="logs">个人日志</button>
+        </nav>
+
+        <section id="dictionaryPage" class="panel card">
+          <p class="eyebrow">LOOK UP A WORD</p>
+          <h2 style="margin:0 0 16px;font-size:20px">查词与收录</h2>
+          <form id="searchForm" class="search-row">
+            <input id="searchInput" class="search-input" type="search" maxlength="80" placeholder="输入英文单词，例如 apple" aria-label="输入要查询的单词" required>
+            <button class="button button-primary" type="submit">查单词</button>
+          </form>
+          <p class="search-help">输入时模糊检索公共词库和你的个人词库；按“查单词”后记录到个人日志。</p>
+          <p id="dictionaryStatus" class="search-help" role="status" aria-live="polite">正在加载词典数据…</p>
+          <div id="searchResult" class="result" aria-live="polite"></div>
+          <div class="usage">
+            <h3>快速开始</h3>
+            <ol>
+              <li>首次使用时点“创建本地账号”，填写用户名和至少 8 位密码。</li>
+              <li>登录后搜索 <strong>apple</strong> 或 <strong>banana</strong> 体验内置公共词库。</li>
+              <li>搜索一个不存在的词，填写释义并保存；它只会加入当前账号的个人词库。</li>
+              <li>打开“个人日志”，按查询次数查看你查过的词和最后查询日期。</li>
+            </ol>
+          </div>
+        </section>
+
+        <section id="logsPage" class="panel card hidden">
+          <p class="eyebrow">YOUR LEARNING ACTIVITY</p>
+          <h2 style="margin:0 0 17px;font-size:20px">个人日志</h2>
+          <div class="stats">
+            <div class="stat-card"><span class="stat-label">累计查询次数</span><strong id="totalSearches" class="stat-value">0</strong></div>
+            <div class="stat-card"><span class="stat-label">查询过的不同词汇</span><strong id="uniqueWords" class="stat-value">0</strong></div>
+          </div>
+          <div class="log-head">
+            <h2>词汇薄弱点</h2>
+            <span class="log-caption">按查询次数从高到低</span>
+          </div>
+          <div id="logList" class="log-list"></div>
+        </section>
+      </section>
+    </main>
+    <footer class="footer">所有功能均在当前设备和浏览器中运行，不会向网络发送数据。<br>建议定期通过浏览器备份个人重要资料。</footer>
+  </div>
+
+  <script>
+    "use strict";
+
+    (() => {
+      const USERS_KEY = "offlineDictionary.users.v1";
+      const USER_DATA_PREFIX = "offlineDictionary.data.v1.";
+      const KDF_ITERATIONS = 150000;
+      const MAX_RENDERED_RESULTS = 50;
+      const PUBLIC_WORDS = Object.freeze({
+        apple: Object.freeze({ word: "Apple", pronunciation: "/ˈæp.əl/", definition: "苹果；苹果树", source: "公共词库" }),
+        banana: Object.freeze({ word: "Banana", pronunciation: "/bəˈnɑː.nə/", definition: "香蕉", source: "公共词库" }),
+        book: Object.freeze({ word: "Book", pronunciation: "/bʊk/", definition: "书；书籍", source: "公共词库" }),
+        hello: Object.freeze({ word: "Hello", pronunciation: "/həˈloʊ/", definition: "你好；您好", source: "公共词库" })
+      });
+
+      const $ = (id) => document.getElementById(id);
+      const authView = $("authView");
+      const appView = $("appView");
+      const authForm = $("authForm");
+      const authMessage = $("authMessage");
+      const authTitle = $("authTitle");
+      const authDescription = $("authDescription");
+      const authSubmit = $("authSubmit");
+      const passwordInput = $("password");
+      const usernameInput = $("username");
+      let authMode = "login";
+      let currentUser = null;
+      let currentUserData = null;
+      let pendingWord = "";
+      let dictionaryEntries = [];
+      let dictionaryLoadState = "loading";
+      let searchDebounceTimer = null;
+
+      function readUsers() {
+        const raw = localStorage.getItem(USERS_KEY);
+        if (!raw) return [];
+        const users = JSON.parse(raw);
+        if (!Array.isArray(users)) throw new Error("账号数据格式异常，请检查浏览器本地存储。");
+        return users;
+      }
+
+      function readUserData(userId) {
+        const raw = localStorage.getItem(USER_DATA_PREFIX + userId);
+        if (!raw) return { dictionary: {}, logs: {} };
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+          throw new Error("个人词库数据格式异常，请检查浏览器本地存储。");
+        }
+        return {
+          dictionary: data.dictionary && typeof data.dictionary === "object" && !Array.isArray(data.dictionary) ? data.dictionary : {},
+          logs: data.logs && typeof data.logs === "object" && !Array.isArray(data.logs) ? data.logs : {}
+        };
+      }
+
+      function saveUserData() {
+        if (!currentUser || !currentUserData) throw new Error("当前没有已登录账号。");
+        localStorage.setItem(USER_DATA_PREFIX + currentUser.id, JSON.stringify(currentUserData));
+      }
+
+      function normalizeWord(word) {
+        return word.trim().normalize("NFC").toLocaleLowerCase();
+      }
+
+      function today() {
+        const date = new Date();
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+
+      function showMessage(element, text, type) {
+        element.textContent = text;
+        element.className = `message show ${type}`;
+      }
+
+      function clearMessage(element) {
+        element.textContent = "";
+        element.className = "message";
+      }
+
+      function setAuthMode(mode) {
+        authMode = mode;
+        clearMessage(authMessage);
+        const registering = mode === "register";
+        authTitle.textContent = registering ? "创建本地账号" : "欢迎回来";
+        authDescription.textContent = registering
+          ? "创建账号后，你的个人词库和学习日志会单独保存在本机。"
+          : "登录后即可查词、扩充个人词库，并查看自己的学习记录。";
+        authSubmit.textContent = registering ? "创建账号并登录" : "登录";
+        $("authSwitchText").textContent = registering ? "已经有账号？" : "还没有账号？";
+        $("authSwitch").textContent = registering ? "返回登录" : "创建本地账号";
+        passwordInput.autocomplete = registering ? "new-password" : "current-password";
+        passwordInput.minLength = registering ? 8 : 1;
+        passwordInput.value = "";
+      }
+
+      function randomBytes(length) {
+        if (!window.crypto || !window.crypto.subtle || !window.crypto.getRandomValues) {
+          throw new Error("当前浏览器不支持安全的 Web Crypto。请使用较新的浏览器，并通过 HTTPS、localhost 或支持加密 API 的本地打开方式运行。");
+        }
+        const bytes = new Uint8Array(length);
+        window.crypto.getRandomValues(bytes);
+        return bytes;
+      }
+
+      function toBase64(bytes) {
+        let binary = "";
+        bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+        return btoa(binary);
+      }
+
+      function fromBase64(value) {
+        return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+      }
+
+      async function derivePasswordHash(password, salt, iterations) {
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error("当前浏览器不支持 Web Crypto，无法安全处理密码。请使用较新的浏览器。");
+        }
+        const encoder = new TextEncoder();
+        const keyMaterial = await window.crypto.subtle.importKey(
+          "raw",
+          encoder.encode(password),
+          "PBKDF2",
+          false,
+          ["deriveBits"]
+        );
+        const bits = await window.crypto.subtle.deriveBits({
+          name: "PBKDF2",
+          salt,
+          iterations,
+          hash: "SHA-256"
+        }, keyMaterial, 256);
+        return new Uint8Array(bits);
+      }
+
+      function validateUsername(username) {
+        return username.length >= 2 &&
+          username.length <= 24 &&
+          /^[\p{L}\p{N}_-]+$/u.test(username);
+      }
+
+      function enterApp(user) {
+        clearTimeout(searchDebounceTimer);
+        currentUser = user;
+        currentUserData = readUserData(user.id);
+        authView.classList.add("hidden");
+        appView.classList.remove("hidden");
+        $("welcomeName").textContent = user.username;
+        $("userLabel").textContent = user.username;
+        $("avatar").textContent = Array.from(user.username)[0].toLocaleUpperCase();
+        $("searchInput").value = "";
+        $("searchResult").replaceChildren();
+        switchPage("dictionary");
+      }
+
+      function leaveApp() {
+        clearTimeout(searchDebounceTimer);
+        currentUser = null;
+        currentUserData = null;
+        pendingWord = "";
+        appView.classList.add("hidden");
+        authView.classList.remove("hidden");
+        usernameInput.value = "";
+        passwordInput.value = "";
+        setAuthMode("login");
+      }
+
+      function switchPage(page) {
+        const isDictionary = page === "dictionary";
+        $("dictionaryPage").classList.toggle("hidden", !isDictionary);
+        $("logsPage").classList.toggle("hidden", isDictionary);
+        document.querySelectorAll(".tab").forEach((tab) => {
+          const active = tab.dataset.page === page;
+          tab.classList.toggle("active", active);
+          tab.setAttribute("aria-current", active ? "page" : "false");
+        });
+        if (!isDictionary) renderLogs();
+      }
+
+      function renderResult(entry) {
+        const result = $("searchResult");
+        result.replaceChildren();
+        const card = document.createElement("article");
+        card.className = "result-card";
+        const top = document.createElement("div");
+        top.className = "result-top";
+        const heading = document.createElement("div");
+        const word = document.createElement("h3");
+        word.className = "word-title";
+        word.textContent = entry.word;
+        heading.append(word);
+        if (entry.pronunciation) {
+          const pronunciation = document.createElement("p");
+          pronunciation.className = "pronunciation";
+          pronunciation.textContent = entry.pronunciation;
+          heading.append(pronunciation);
+        }
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = entry.source;
+        top.append(heading, badge);
+        const definition = document.createElement("p");
+        definition.className = "definition";
+        definition.textContent = entry.definition;
+        card.append(top, definition);
+        result.append(card);
+      }
+
+      function renderSearchResults(matches, hasMore, query) {
+        const result = $("searchResult");
+        result.replaceChildren();
+        if (!matches.length) {
+          renderNotFound(query);
+          return;
+        }
+
+        matches.forEach((entry) => {
+          const card = document.createElement("article");
+          card.className = "result-card";
+          const top = document.createElement("div");
+          top.className = "result-top";
+          const heading = document.createElement("div");
+          const word = document.createElement("h3");
+          word.className = "word-title";
+          word.textContent = entry.word;
+          heading.append(word);
+          if (entry.pronunciation) {
+            const pronunciation = document.createElement("p");
+            pronunciation.className = "pronunciation";
+            pronunciation.textContent = entry.pronunciation;
+            heading.append(pronunciation);
+          }
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = entry.source;
+          top.append(heading, badge);
+          const definition = document.createElement("p");
+          definition.className = "definition";
+          definition.textContent = entry.definition;
+          card.append(top, definition);
+          result.append(card);
+        });
+
+        if (hasMore) {
+          const limitNote = document.createElement("p");
+          limitNote.className = "search-help";
+          limitNote.textContent = `结果较多，仅显示前 ${MAX_RENDERED_RESULTS} 条。`;
+          result.append(limitNote);
+        }
+      }
+
+      function searchDictionary(query) {
+        const normalized = normalizeWord(query);
+        const matches = [];
+        let hasMore = false;
+        const consider = (candidate) => {
+          if (normalizeWord(candidate.word).includes(normalized) ||
+              normalizeWord(candidate.definition).includes(normalized)) {
+            if (matches.length === MAX_RENDERED_RESULTS) {
+              hasMore = true;
+              return false;
+            }
+            matches.push(candidate);
+          }
+          return true;
+        };
+
+        for (const candidate of Object.values(PUBLIC_WORDS)) {
+          if (!consider(candidate)) break;
+        }
+        if (!hasMore) {
+          for (const entry of dictionaryEntries) {
+            if (!consider(entry)) break;
+          }
+        }
+        if (!hasMore && currentUserData) {
+          for (const [key, entry] of Object.entries(currentUserData.dictionary)) {
+            if (!consider({
+              ...entry,
+              word: entry.word || key,
+              source: "个人词库"
+            })) break;
+          }
+        }
+        renderSearchResults(matches, hasMore, query.trim());
+      }
+
+      async function loadDictionary() {
+        const status = $("dictionaryStatus");
+        try {
+          const response = await fetch("./data.json");
+          if (!response.ok) {
+            throw new Error(`读取 data.json 失败（HTTP ${response.status}）。`);
+          }
+          const data = await response.json();
+          if (!Array.isArray(data)) {
+            throw new Error("data.json 格式错误：根节点必须是数组。");
+          }
+          dictionaryEntries = data.map((entry, index) => {
+            if (!entry || typeof entry.word !== "string" || typeof entry.translation !== "string") {
+              throw new Error(`data.json 第 ${index + 1} 条词条缺少有效的 word 或 translation。`);
+            }
+            return {
+              word: entry.word,
+              definition: entry.translation,
+              source: "公共词库"
+            };
+          });
+          dictionaryLoadState = "loaded";
+          status.textContent = `公共词库已加载，共 ${dictionaryEntries.length.toLocaleString()} 条。`;
+        } catch (error) {
+          dictionaryLoadState = "error";
+          status.textContent = `公共词库加载失败：${error.message} 仍可查询内置词条和个人词库。`;
+        }
+
+        const query = $("searchInput").value.trim();
+        if (query) searchDictionary(query);
+      }
+
+      function renderNotFound(word) {
+        const result = $("searchResult");
+        result.replaceChildren();
+        const notice = document.createElement("div");
+        notice.className = "not-found";
+        const title = document.createElement("h3");
+        title.textContent = `暂未找到“${word}”`;
+        const description = document.createElement("p");
+        description.textContent = "该词不会加入公共词库。你可以为当前账号添加自己的释义。";
+        const addButton = document.createElement("button");
+        addButton.className = "button button-secondary";
+        addButton.type = "button";
+        addButton.textContent = "添加到个人词库";
+        notice.append(title, description, addButton);
+        result.append(notice);
+        addButton.addEventListener("click", () => renderAddForm(word), { once: true });
+      }
+
+      function renderAddForm(word) {
+        pendingWord = word;
+        const result = $("searchResult");
+        const existing = result.querySelector(".add-form");
+        if (existing) existing.remove();
+        const form = document.createElement("form");
+        form.className = "add-form";
+        const title = document.createElement("h3");
+        title.textContent = `收录 “${word}”`;
+        const pronunciationField = document.createElement("div");
+        pronunciationField.className = "field";
+        const pronunciationLabel = document.createElement("label");
+        pronunciationLabel.textContent = "音标 / 发音（可选）";
+        const pronunciationInput = document.createElement("input");
+        pronunciationInput.name = "pronunciation";
+        pronunciationInput.type = "text";
+        pronunciationInput.maxLength = 80;
+        pronunciationInput.placeholder = "例如 /ˈwɜːd/";
+        pronunciationField.append(pronunciationLabel, pronunciationInput);
+        const definitionField = document.createElement("div");
+        definitionField.className = "field";
+        const definitionLabel = document.createElement("label");
+        definitionLabel.textContent = "释义";
+        const definitionInput = document.createElement("textarea");
+        definitionInput.name = "definition";
+        definitionInput.maxLength = 1000;
+        definitionInput.required = true;
+        definitionInput.placeholder = "输入中文释义或学习笔记";
+        definitionField.append(definitionLabel, definitionInput);
+        const actions = document.createElement("div");
+        actions.className = "add-actions";
+        const saveButton = document.createElement("button");
+        saveButton.className = "button button-primary";
+        saveButton.type = "submit";
+        saveButton.textContent = "保存到个人词库";
+        const cancelButton = document.createElement("button");
+        cancelButton.className = "button button-secondary";
+        cancelButton.type = "button";
+        cancelButton.textContent = "取消";
+        actions.append(saveButton, cancelButton);
+        form.append(title, pronunciationField, definitionField, actions);
+        result.append(form);
+        cancelButton.addEventListener("click", () => form.remove());
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const normalized = normalizeWord(pendingWord);
+          const text = definitionInput.value.trim();
+          if (!text) {
+            definitionInput.focus();
+            return;
+          }
+          currentUserData.dictionary[normalized] = {
+            word: pendingWord,
+            pronunciation: pronunciationInput.value.trim(),
+            definition: text
+          };
+          try {
+            saveUserData();
+            renderResult({
+              ...currentUserData.dictionary[normalized],
+              source: "个人词库"
+            });
+          } catch (error) {
+            showInlineError(result, `保存失败：${error.message}`);
+          }
+        });
+      }
+
+      function showInlineError(container, text) {
+        let error = container.querySelector(".inline-error");
+        if (!error) {
+          error = document.createElement("p");
+          error.className = "message show error inline-error";
+          container.append(error);
+        }
+        error.textContent = text;
+      }
+
+      function handleSearch(word) {
+        const normalized = normalizeWord(word);
+        if (!normalized) return;
+        const log = currentUserData.logs[normalized] || { word: word.trim(), count: 0, lastDate: "" };
+        log.word = word.trim();
+        log.count += 1;
+        log.lastDate = today();
+        currentUserData.logs[normalized] = log;
+
+        try {
+          saveUserData();
+        } catch (error) {
+          showInlineError($("searchResult"), `查询日志保存失败：${error.message}`);
+          return;
+        }
+        searchDictionary(word.trim());
+      }
+
+      function renderLogs() {
+        const entries = Object.entries(currentUserData.logs)
+          .map(([key, value]) => ({ key, ...value }))
+          .sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate) || a.word.localeCompare(b.word));
+        $("totalSearches").textContent = String(entries.reduce((sum, entry) => sum + entry.count, 0));
+        $("uniqueWords").textContent = String(entries.length);
+        const list = $("logList");
+        list.replaceChildren();
+        if (!entries.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "还没有查询记录。去词典搜索一个单词，日志会自动记在这里。";
+          list.append(empty);
+          return;
+        }
+
+        entries.forEach((entry) => {
+          const row = document.createElement("article");
+          row.className = "log-row";
+          const text = document.createElement("div");
+          const word = document.createElement("p");
+          word.className = "log-word";
+          word.textContent = entry.word;
+          const definition = document.createElement("p");
+          definition.className = "log-definition";
+          const personal = currentUserData.dictionary[entry.key];
+          const publicEntry = PUBLIC_WORDS[entry.key];
+          definition.textContent = personal ? personal.definition : (publicEntry ? publicEntry.definition : "尚未收录释义");
+          const meta = document.createElement("div");
+          meta.className = "log-meta";
+          const count = document.createElement("span");
+          count.className = "log-count";
+          count.textContent = `查询 ${entry.count} 次`;
+          const date = document.createElement("span");
+          date.className = "log-date";
+          date.textContent = `最后：${entry.lastDate || "未知"}`;
+          text.append(word, definition);
+          meta.append(count, date);
+          row.append(text, meta);
+          row.addEventListener("click", () => {
+            $("searchInput").value = entry.word;
+            switchPage("dictionary");
+            $("searchInput").focus();
+          });
+          row.setAttribute("title", "点击后可在词典中重新查询");
+          list.append(row);
+        });
+      }
+
+      $("authSwitch").addEventListener("click", () => {
+        setAuthMode(authMode === "login" ? "register" : "login");
+      });
+
+      authForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        clearMessage(authMessage);
+        const username = usernameInput.value.trim().normalize("NFC");
+        const normalizedUsername = username.toLocaleLowerCase();
+        const password = passwordInput.value;
+        authSubmit.disabled = true;
+        authSubmit.textContent = "处理中…";
+
+        try {
+          if (!window.crypto || !window.crypto.subtle || !window.crypto.getRandomValues) {
+            throw new Error("当前浏览器不支持安全的 Web Crypto。请使用较新的浏览器，并通过 HTTPS、localhost 或支持加密 API 的本地打开方式运行。");
+          }
+          if (!validateUsername(username)) {
+            throw new Error("用户名须为 2–24 个字符，仅可包含中文、字母、数字、下划线或连字符。");
+          }
+          if (password.length < (authMode === "register" ? 8 : 1) || password.length > 128) {
+            throw new Error(authMode === "register" ? "密码长度需为 8–128 个字符。" : "请输入密码。");
+          }
+          const users = readUsers();
+          let user;
+
+          if (authMode === "register") {
+            if (users.some((item) => item.username.toLocaleLowerCase() === normalizedUsername)) {
+              throw new Error("该用户名已被使用，请换一个用户名。");
+            }
+            const salt = randomBytes(16);
+            const passwordHash = await derivePasswordHash(password, salt, KDF_ITERATIONS);
+            user = {
+              id: toBase64(randomBytes(16)).replace(/[+/=]/g, ""),
+              username,
+              salt: toBase64(salt),
+              passwordHash: toBase64(passwordHash),
+              iterations: KDF_ITERATIONS,
+              algorithm: "PBKDF2-SHA-256"
+            };
+            users.push(user);
+            localStorage.setItem(USERS_KEY, JSON.stringify(users));
+            localStorage.setItem(USER_DATA_PREFIX + user.id, JSON.stringify({ dictionary: {}, logs: {} }));
+          } else {
+            user = users.find((item) => item.username.toLocaleLowerCase() === normalizedUsername);
+            if (!user) throw new Error("用户名或密码不正确。");
+            if (!user.salt || !user.passwordHash || !Number.isInteger(user.iterations)) {
+              throw new Error("账号凭据格式异常，无法登录。");
+            }
+            const computedHash = await derivePasswordHash(password, fromBase64(user.salt), user.iterations);
+            if (toBase64(computedHash) !== user.passwordHash) {
+              throw new Error("用户名或密码不正确。");
+            }
+          }
+
+          passwordInput.value = "";
+          enterApp(user);
+        } catch (error) {
+          showMessage(authMessage, error && error.message ? error.message : "操作失败，请检查本地存储空间。", "error");
+        } finally {
+          authSubmit.disabled = false;
+          authSubmit.textContent = authMode === "register" ? "创建账号并登录" : "登录";
+        }
+      });
+
+      $("searchForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        clearTimeout(searchDebounceTimer);
+        handleSearch($("searchInput").value);
+      });
+
+      $("searchInput").addEventListener("input", (event) => {
+        const query = event.target.value.trim();
+        clearTimeout(searchDebounceTimer);
+        if (!query) {
+          $("searchResult").replaceChildren();
+          return;
+        }
+        searchDebounceTimer = setTimeout(() => {
+          if (dictionaryLoadState === "loading") {
+            $("searchResult").textContent = "正在加载词典数据…";
+            return;
+          }
+          searchDictionary(query);
+        }, 300);
+      });
+
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.addEventListener("click", () => switchPage(tab.dataset.page));
+      });
+
+      $("logoutButton").addEventListener("click", leaveApp);
+      setAuthMode("login");
+      loadDictionary();
+    })();
+  </script>
+</body>
+</html>
