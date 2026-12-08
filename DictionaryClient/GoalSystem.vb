@@ -40,7 +40,7 @@ Namespace DictionaryClient
         End Sub
 
         Private Sub CreateGoalNav()
-            navGoal = MakeNavButton("◎    目标打卡", 440)
+            navGoal = MakeNavButton("目标打卡", 440)
             AddHandler navGoal.Click, AddressOf navGoal_Click
         End Sub
 
@@ -326,7 +326,7 @@ Namespace DictionaryClient
 
         Private Function SettingsPath() As String
             Dim dir As String = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LikWord")
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "个人词典")
             Directory.CreateDirectory(dir)
             Return Path.Combine(dir, "settings.ini")
         End Function

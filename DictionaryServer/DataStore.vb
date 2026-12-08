@@ -206,6 +206,7 @@ Namespace DictionaryServer
         Public Property Source As String = ""
         Public Property ExampleEn As String = ""
         Public Property ExampleZh As String = ""
+        Public Property Chinese As String = ""
 
         Public Function HasTag(tag As String) As Boolean
             If String.IsNullOrEmpty(Tags) Then Return False
@@ -1092,14 +1093,52 @@ Namespace DictionaryServer
             Return Nothing
         End Function
 
-        ''' <summary>按考试类别列出备考词单。category=all 时返回全部，按文件原有词频顺序。</summary>
+        ''' <summary>常见虚词/功能词：备考价值低，不进入词单展示。</summary>
+        Private Shared ReadOnly ExamStopWords As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
+            "the", "a", "an", "to", "of", "and", "in", "is", "it", "you", "that", "he",
+            "was", "for", "on", "are", "as", "with", "his", "they", "i", "at", "be",
+            "this", "have", "from", "or", "one", "had", "by", "word", "but", "not",
+            "what", "all", "were", "we", "when", "your", "can", "said", "there", "use",
+            "an", "each", "which", "she", "do", "how", "their", "if", "will", "up",
+            "other", "about", "out", "many", "then", "them", "these", "so", "some",
+            "her", "would", "make", "like", "him", "into", "time", "has", "look",
+            "two", "more", "write", "go", "see", "number", "no", "way", "could",
+            "people", "my", "than", "first", "water", "been", "call", "who", "its",
+            "now", "find", "long", "down", "day", "did", "get", "come", "made",
+            "may", "part", "over", "new", "sound", "take", "only", "little", "work",
+            "know", "place", "year", "live", "me", "back", "give", "most", "very",
+            "after", "thing", "our", "just", "name", "good", "sentence", "man",
+            "think", "say", "great", "where", "help", "through", "much", "before",
+            "line", "right", "too", "mean", "old", "any", "same", "tell", "boy",
+            "follow", "came", "want", "show", "also", "around", "form", "three",
+            "small", "set", "put", "end", "does", "another", "well", "large", "must",
+            "big", "even", "such", "because", "turn", "here", "why", "ask", "went",
+            "men", "read", "need", "land", "different", "home", "us", "move", "try",
+            "kind", "hand", "picture", "again", "change", "off", "play", "spell",
+            "air", "away", "animal", "house", "point", "page", "letter", "mother",
+            "answer", "found", "study", "still", "learn", "should", "world", "high"
+        }
+
+        ''' <summary>按考试类别列出备考词单：过滤虚词，优先真题核心实词，附带中文释义与真题例句。</summary>
         Public Function ListExamWords(category As String, maxCount As Integer) As List(Of ExamInfo)
             Dim result As New List(Of ExamInfo)()
             If _examList Is Nothing Then Return result
 
             Dim cat As String = If(category, "all").Trim()
             For Each e As ExamInfo In _examList
+                If ExamStopWords.Contains(e.Word) Then Continue For
                 If cat <> "all" AndAlso Not e.HasTag(cat) Then Continue For
+
+                ' 用公共词库补充中文释义，让词单真正「看得懂、值得背」
+                If String.IsNullOrEmpty(e.Chinese) Then
+                    Dim entry As WordEntry = Nothing
+                    SyncLock _publicLock
+                        If _publicIndex IsNot Nothing AndAlso _publicIndex.TryGetValue(e.Word, entry) Then
+                            e.Chinese = entry.Brief(46)
+                        End If
+                    End SyncLock
+                End If
+
                 result.Add(e)
                 If maxCount > 0 AndAlso result.Count >= maxCount Then Exit For
             Next

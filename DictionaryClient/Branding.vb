@@ -6,28 +6,25 @@ Imports System.Windows.Forms
 Namespace DictionaryClient
 
     ''' <summary>
-    ''' 个人品牌层：LikWord · 上岸词典。
-    ''' 由用户 ID 与备考目标（四六级 / 考研上岸）共同构成，
-    ''' 统一品牌名、Logo、配色与导航顺序，保持简洁精致的视觉风格。
+    ''' 品牌与视觉层：系统名「个人词典」，莫兰迪低饱和配色。
+    ''' Logo 用 GDI+ 绘制一本摊开的书与一片柔和的叶，自然克制，无外部图片依赖。
+    ''' 同时统一九项导航的紧凑布局，避免与底部用户信息栏重叠。
     ''' </summary>
     Partial Public Class frmMain
 
-        ''' <summary>品牌名（英文标识）。</summary>
-        Friend Const BrandName As String = "LikWord"
-        ''' <summary>中文名与定位。</summary>
-        Friend Const BrandCn As String = "上岸词典"
-        ''' <summary>品牌标语。</summary>
-        Friend Const BrandSlogan As String = "四六级 · 考研，一词一岸"
-        ''' <summary>个人署名。</summary>
+        Friend Const BrandName As String = "个人词典"
+        Friend Const BrandCn As String = "ENGLISH · CHINESE"
+        Friend Const BrandSlogan As String = "查词 · 积累 · 记忆"
         Friend Const BrandAuthor As String = "Lik171"
 
-        ''' <summary>简洁精致配色：深墨蓝 + 青绿点缀 + 暖金辅助。</summary>
-        Friend Shared ReadOnly BrandInk As Color = Color.FromArgb(28, 50, 74)
-        Friend Shared ReadOnly BrandTeal As Color = Color.FromArgb(42, 157, 143)
-        Friend Shared ReadOnly BrandGold As Color = Color.FromArgb(201, 169, 97)
-        Friend Shared ReadOnly BrandPaper As Color = Color.FromArgb(247, 249, 252)
+        ' 莫兰迪色系：低饱和、灰调、柔和
+        Friend Shared ReadOnly BrandInk As Color = Color.FromArgb(74, 79, 82)      ' 石墨灰
+        Friend Shared ReadOnly BrandTeal As Color = Color.FromArgb(126, 150, 145)  ' 莫兰迪绿
+        Friend Shared ReadOnly BrandGold As Color = Color.FromArgb(185, 159, 151)  ' 莫兰迪藕粉
+        Friend Shared ReadOnly BrandPaper As Color = Color.FromArgb(244, 241, 235) ' 米白
+        Friend Shared ReadOnly BrandLine As Color = Color.FromArgb(223, 220, 212)  ' 浅灰边
 
-        ''' <summary>品牌 Logo 控件，由 GDI+ 绘制，无外部图片依赖。</summary>
+        ''' <summary>自然风格 Logo：一本摊开的书 + 一片叶。</summary>
         Private Class BrandLogo
             Inherits Control
 
@@ -35,57 +32,49 @@ Namespace DictionaryClient
                 MyBase.OnPaint(e)
                 Dim g As Graphics = e.Graphics
                 g.SmoothingMode = SmoothingMode.AntiAlias
+                g.Clear(Color.FromArgb(101, 117, 125))
 
-                Dim r As New Rectangle(2, 2, 38, 38)
-                Using path As New GraphicsPath()
-                    path.AddArc(r, 225, 90)
-                    path.AddArc(New Rectangle(r.Right - 14, r.Top, 14, 14), 270, 90)
-                    path.AddArc(New Rectangle(r.Right - 14, r.Bottom - 14, 14, 14), 0, 90)
-                    path.AddArc(New Rectangle(r.Left, r.Bottom - 14, 14, 14), 90, 90)
+                ' 摊开的书：两片柔和的浅色书页
+                Using leftBrush As New SolidBrush(Color.FromArgb(232, 228, 216))
+                    g.FillPolygon(leftBrush, New Point() {
+                        New Point(8, 12), New Point(19, 15), New Point(19, 33), New Point(8, 30)})
+                End Using
+                Using rightBrush As New SolidBrush(Color.FromArgb(218, 214, 201))
+                    g.FillPolygon(rightBrush, New Point() {
+                        New Point(20, 15), New Point(31, 12), New Point(31, 30), New Point(20, 33)})
+                End Using
+
+                ' 书脊
+                Using pen As New Pen(Color.FromArgb(150, 165, 170), 1.2!)
+                    g.DrawLine(pen, 19, 15, 19, 33)
+                End Using
+
+                ' 叶片：温和的灰绿，取「成长、积累」之意
+                Using leafBrush As New SolidBrush(Color.FromArgb(168, 190, 176))
+                    Dim path As New GraphicsPath()
+                    path.AddBezier(31, 10, 36, 4, 40, 8, 34, 15)
                     path.CloseFigure()
-                    Using brush As New SolidBrush(BrandTeal)
-                        g.FillPath(brush, path)
-                    End Using
-                End Using
-
-                Using f As New Font("Segoe UI", 17.0!, FontStyle.Bold)
-                    Using brush As New SolidBrush(Color.White)
-                        g.DrawString("L", f, brush, 10, 6)
-                    End Using
-                End Using
-
-                ' 底部波浪线：寓意「上岸」
-                Using pen As New Pen(BrandGold, 2.0!)
-                    g.DrawCurve(pen, New Point() {
-                        New Point(9, 29), New Point(16, 26), New Point(23, 30),
-                        New Point(30, 26), New Point(36, 29)})
+                    g.FillPath(leafBrush, path)
+                    path.Dispose()
                 End Using
             End Sub
         End Class
 
-        ''' <summary>由 frmMain 构造函数在 InitStudyFeatures 之后调用。</summary>
         Friend Sub ApplyBrand()
             Try
-                ' 品牌文案
                 lblBrand.Text = BrandName
-                lblBrandSub.Text = BrandCn & "   " & BrandSlogan
-                Me.Text = BrandName & " · " & BrandCn
+                lblBrandSub.Text = BrandCn
+                Me.Text = BrandName
 
-                ' 标题栏与内容区配色
-                pnlHeader.BackColor = BrandPaper
+                pnlHeader.BackColor = Color.White
                 lblTitle.ForeColor = BrandInk
                 lblSubtitle.ForeColor = Muted
 
-                ' 侧栏顶部 Logo（若设计器已有旧 Logo 则替换）
                 AddLogoToSidebar()
-
-                ' 统一导航顺序：查词 → 词库 → 日志 → 备考 → 生词 → 测验 → 统计 → 目标 → 关于
                 ArrangeNav()
-
-                ' 关于页署名
+                StyleQueryDetails()
                 ApplyAboutSignature()
             Catch ex As Exception
-                ' 品牌化失败不能影响主程序启动
                 System.Diagnostics.Debug.WriteLine("ApplyBrand: " & ex.Message)
             End Try
         End Sub
@@ -98,37 +87,103 @@ Namespace DictionaryClient
 
             Dim logo As New BrandLogo()
             logo.Name = "brandLogo"
-            logo.Size = New Size(42, 42)
-            logo.Location = New Point(10, 24)
+            logo.Size = New Size(40, 40)
+            logo.Location = New Point(12, 26)
             pnlBrand.Controls.Add(logo)
             logo.BringToFront()
 
-            lblBrand.Location = New Point(58, 18)
-            lblBrand.Font = New Font("Segoe UI", 16.0!, FontStyle.Bold)
-            lblBrand.ForeColor = Color.White
+            lblBrand.Location = New Point(58, 24)
+            lblBrand.Font = New Font("Microsoft YaHei", 15.0!, FontStyle.Bold)
+            lblBrand.ForeColor = Color.FromArgb(244, 241, 235)
             lblBrand.Text = BrandName
 
-            lblBrandSub.Location = New Point(22, 66)
-            lblBrandSub.Font = New Font("Microsoft YaHei", 8.0!)
-            lblBrandSub.ForeColor = BrandGold
-            lblBrandSub.Text = BrandCn & "  ·  " & BrandSlogan
+            lblBrandSub.Location = New Point(22, 68)
+            lblBrandSub.Font = New Font("Segoe UI", 8.0!)
+            lblBrandSub.ForeColor = Color.FromArgb(206, 199, 186)
+            lblBrandSub.Text = BrandCn
         End Sub
 
+        ''' <summary>
+        ''' 九项导航紧凑排布：按钮高 40，间距 42，从 y=100 开始到 448，
+        ''' 给底部用户信息（520 起）留出足够空间，彻底消除文字重叠。
+        ''' </summary>
         Private Sub ArrangeNav()
-            Dim y As Integer = 104
-            Dim gapY As Integer = 48
             Dim ordered As Control() = New Control() {
                 navQuery, navDict, navLog, navExam, navStudy,
                 navQuiz, navStats, navGoal, navAbout}
+            Dim texts As String() = New String() {
+                "查词", "词库", "学习日志", "备考词单", "生词本",
+                "单词测验", "学习统计", "目标打卡", "关于"}
 
-            For Each c As Control In ordered
+            For i As Integer = 0 To ordered.Length - 1
+                Dim c As Control = ordered(i)
                 If c Is Nothing Then Continue For
-                c.Location = New Point(0, y)
-                y += gapY
+                c.Size = New Size(180, 40)
+                c.Location = New Point(0, 100 + i * 42)
+                Dim b As Button = TryCast(c, Button)
+                If b IsNot Nothing AndAlso i < texts.Length Then
+                    b.Text = texts(i)
+                    b.Font = New Font("Microsoft YaHei", 10.5!)
+                    b.TextAlign = ContentAlignment.MiddleLeft
+                    b.Padding = New Padding(24, 0, 0, 0)
+                End If
             Next
 
-            If pnlNavFoot IsNot Nothing Then
-                pnlNavFoot.Location = New Point(0, Math.Max(556, y + 8))
+            ' 底部用户信息与提示归位到窗口底部
+            If lblNavUser IsNot Nothing Then
+                lblNavUser.Location = New Point(20, 528)
+                lblNavUser.ForeColor = Color.FromArgb(222, 216, 205)
+                lblNavUser.Font = New Font("Microsoft YaHei", 9.5!)
+            End If
+            If lblNavTip IsNot Nothing Then
+                lblNavTip.Location = New Point(20, 558)
+                lblNavTip.ForeColor = Color.FromArgb(176, 188, 190)
+                lblNavTip.Font = New Font("Microsoft YaHei", 8.0!)
+                lblNavTip.Text = "本地服务 · 数据自持"
+            End If
+        End Sub
+
+        ''' <summary>
+        ''' 查词页详情样式：四个释义框改为浅米色柔和底、无边框、宽松内边距，
+        ''' 去掉上世纪风格的灰色滚动框；朗读按钮移到单词标题右侧。
+        ''' </summary>
+        Private Sub StyleQueryDetails()
+            Dim soft As Color = Color.FromArgb(248, 246, 240)
+            Dim detailFont As New Font("Microsoft YaHei", 10.5!)
+            For Each tb As TextBox In New TextBox() {txtChinese, txtEnglish, txtPhrases, txtExample}
+                tb.BackColor = soft
+                tb.BorderStyle = BorderStyle.None
+                tb.Font = detailFont
+                tb.ForeColor = BrandInk
+            Next
+
+            If lblWordBig IsNot Nothing Then
+                lblWordBig.ForeColor = BrandInk
+                lblWordBig.Font = New Font("Microsoft YaHei", 25.0!, FontStyle.Bold)
+            End If
+            If lblPhonetic IsNot Nothing Then lblPhonetic.ForeColor = Muted
+
+            ' 四个区块标题统一为莫兰迪绿，去掉刺眼金黄色
+            For Each lbl As Label In New Label() {
+                lblChineseTitle, lblEnglishTitle, lblPhrasesTitle, lblExampleTitle}
+                lbl.ForeColor = BrandTeal
+                lbl.Font = New Font("Microsoft YaHei", 9.5!, FontStyle.Bold)
+            Next
+
+            If btnQuery IsNot Nothing Then
+                btnQuery.BackColor = BrandTeal
+                btnQuery.Text = "查询"
+            End If
+
+            ' 朗读按钮：移到单词标题右侧，与单词放在一起
+            If _btnSpeak IsNot Nothing Then
+                _btnSpeak.Text = "朗读"
+                _btnSpeak.Location = New Point(lblWordBig.Left + 210, 30)
+                _btnSpeak.Size = New Size(72, 28)
+                _btnSpeak.BackColor = soft
+                _btnSpeak.ForeColor = BrandTeal
+                _btnSpeak.FlatAppearance.BorderColor = BrandLine
+                _btnSpeak.Font = New Font("Microsoft YaHei", 9.0!)
             End If
         End Sub
 
@@ -140,8 +195,7 @@ Namespace DictionaryClient
 
             Dim lbl As New Label()
             lbl.Name = "lblBrandSignature"
-            lbl.Text = BrandName & " · " & BrandCn & "    by " & BrandAuthor &
-                       vbCrLf & BrandSlogan
+            lbl.Text = BrandName & "    by " & BrandAuthor
             lbl.Font = New Font("Microsoft YaHei", 9.0!)
             lbl.ForeColor = BrandInk
             lbl.AutoSize = True

@@ -22,11 +22,12 @@ Namespace DictionaryClient
         <System.Diagnostics.DebuggerStepThrough()>
         Private Sub InitializeComponent()
             Me.components = New System.ComponentModel.Container()
-            Dim navBg As System.Drawing.Color = System.Drawing.Color.FromArgb(22, 40, 63)
-            Dim gold As System.Drawing.Color = System.Drawing.Color.FromArgb(201, 169, 97)
-            Dim canvas As System.Drawing.Color = System.Drawing.Color.FromArgb(244, 241, 234)
-            Dim ink As System.Drawing.Color = System.Drawing.Color.FromArgb(44, 62, 80)
-            Dim muted As System.Drawing.Color = System.Drawing.Color.FromArgb(130, 145, 155)
+            ' 莫兰迪色系：低饱和灰蓝 / 灰绿 / 藕粉 / 米白
+            Dim navBg As System.Drawing.Color = System.Drawing.Color.FromArgb(117, 134, 143)
+            Dim gold As System.Drawing.Color = System.Drawing.Color.FromArgb(185, 159, 151)
+            Dim canvas As System.Drawing.Color = System.Drawing.Color.FromArgb(244, 241, 235)
+            Dim ink As System.Drawing.Color = System.Drawing.Color.FromArgb(74, 79, 82)
+            Dim muted As System.Drawing.Color = System.Drawing.Color.FromArgb(138, 143, 140)
 
             Me.pnlNav = New Panel()
             Me.pnlBrand = New Panel()
@@ -118,7 +119,7 @@ Namespace DictionaryClient
             '
             ' pnlBrand
             '
-            Me.pnlBrand.BackColor = System.Drawing.Color.FromArgb(16, 30, 48)
+            Me.pnlBrand.BackColor = System.Drawing.Color.FromArgb(101, 117, 125)
             Me.pnlBrand.Controls.Add(Me.lblBrandSub)
             Me.pnlBrand.Controls.Add(Me.lblBrand)
             Me.pnlBrand.Dock = DockStyle.Top
@@ -140,7 +141,7 @@ Namespace DictionaryClient
             '
             Me.lblBrandSub.AutoSize = True
             Me.lblBrandSub.Font = New System.Drawing.Font("Segoe UI", 8.0!, System.Drawing.FontStyle.Regular)
-            Me.lblBrandSub.ForeColor = System.Drawing.Color.FromArgb(120, 140, 160)
+            Me.lblBrandSub.ForeColor = System.Drawing.Color.FromArgb(205, 212, 210)
             Me.lblBrandSub.Location = New System.Drawing.Point(24, 60)
             Me.lblBrandSub.Name = "lblBrandSub"
             Me.lblBrandSub.Size = New System.Drawing.Size(140, 15)
@@ -148,7 +149,7 @@ Namespace DictionaryClient
             '
             ' navQuery
             '
-            Me.navQuery.BackColor = System.Drawing.Color.FromArgb(31, 58, 95)
+            Me.navQuery.BackColor = System.Drawing.Color.FromArgb(74, 79, 82)
             Me.navQuery.FlatAppearance.BorderSize = 0
             Me.navQuery.FlatStyle = FlatStyle.Flat
             Me.navQuery.Font = New System.Drawing.Font("Microsoft YaHei", 11.0!)
@@ -157,7 +158,7 @@ Namespace DictionaryClient
             Me.navQuery.Name = "navQuery"
             Me.navQuery.Size = New System.Drawing.Size(180, 48)
             Me.navQuery.TabIndex = 0
-            Me.navQuery.Text = "⌕    查  词"
+            Me.navQuery.Text = "查词"
             Me.navQuery.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             Me.navQuery.UseVisualStyleBackColor = False
             '
@@ -172,7 +173,7 @@ Namespace DictionaryClient
             Me.navDict.Name = "navDict"
             Me.navDict.Size = New System.Drawing.Size(180, 48)
             Me.navDict.TabIndex = 1
-            Me.navDict.Text = "▤    词  库"
+            Me.navDict.Text = "词库"
             Me.navDict.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             Me.navDict.UseVisualStyleBackColor = False
             '
@@ -187,7 +188,7 @@ Namespace DictionaryClient
             Me.navLog.Name = "navLog"
             Me.navLog.Size = New System.Drawing.Size(180, 48)
             Me.navLog.TabIndex = 2
-            Me.navLog.Text = "◷    学习日志"
+            Me.navLog.Text = "学习日志"
             Me.navLog.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             Me.navLog.UseVisualStyleBackColor = False
             '
@@ -202,7 +203,7 @@ Namespace DictionaryClient
             Me.navAbout.Name = "navAbout"
             Me.navAbout.Size = New System.Drawing.Size(180, 48)
             Me.navAbout.TabIndex = 3
-            Me.navAbout.Text = "ⓘ    关  于"
+            Me.navAbout.Text = "关于"
             Me.navAbout.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             Me.navAbout.UseVisualStyleBackColor = False
             '
@@ -262,7 +263,7 @@ Namespace DictionaryClient
             '
             Me.lblTitle.AutoSize = True
             Me.lblTitle.Font = New System.Drawing.Font("Microsoft YaHei", 16.0!, System.Drawing.FontStyle.Bold)
-            Me.lblTitle.ForeColor = System.Drawing.Color.FromArgb(31, 58, 95)
+            Me.lblTitle.ForeColor = System.Drawing.Color.FromArgb(74, 79, 82)
             Me.lblTitle.Location = New System.Drawing.Point(28, 14)
             Me.lblTitle.Name = "lblTitle"
             Me.lblTitle.Size = New System.Drawing.Size(120, 30)
@@ -311,7 +312,7 @@ Namespace DictionaryClient
             '
             ' btnQuery
             '
-            Me.btnQuery.BackColor = System.Drawing.Color.FromArgb(31, 58, 95)
+            Me.btnQuery.BackColor = System.Drawing.Color.FromArgb(74, 79, 82)
             Me.btnQuery.FlatAppearance.BorderSize = 0
             Me.btnQuery.FlatStyle = FlatStyle.Flat
             Me.btnQuery.Font = New System.Drawing.Font("Microsoft YaHei", 11.0!, System.Drawing.FontStyle.Bold)
@@ -349,7 +350,7 @@ Namespace DictionaryClient
             '
             Me.lblWordBig.AutoSize = True
             Me.lblWordBig.Font = New System.Drawing.Font("Microsoft YaHei", 24.0!, System.Drawing.FontStyle.Bold)
-            Me.lblWordBig.ForeColor = System.Drawing.Color.FromArgb(31, 58, 95)
+            Me.lblWordBig.ForeColor = System.Drawing.Color.FromArgb(74, 79, 82)
             Me.lblWordBig.Location = New System.Drawing.Point(26, 22)
             Me.lblWordBig.Name = "lblWordBig"
             Me.lblWordBig.Size = New System.Drawing.Size(200, 42)
@@ -359,9 +360,9 @@ Namespace DictionaryClient
             ' lblSourceBadge
             '
             Me.lblSourceBadge.AutoSize = True
-            Me.lblSourceBadge.BackColor = System.Drawing.Color.FromArgb(232, 240, 248)
+            Me.lblSourceBadge.BackColor = System.Drawing.Color.FromArgb(234, 231, 223)
             Me.lblSourceBadge.Font = New System.Drawing.Font("Microsoft YaHei", 9.0!)
-            Me.lblSourceBadge.ForeColor = System.Drawing.Color.FromArgb(31, 58, 95)
+            Me.lblSourceBadge.ForeColor = System.Drawing.Color.FromArgb(74, 79, 82)
             Me.lblSourceBadge.Location = New System.Drawing.Point(540, 32)
             Me.lblSourceBadge.Name = "lblSourceBadge"
             Me.lblSourceBadge.Padding = New Padding(8, 4, 8, 4)
@@ -401,7 +402,7 @@ Namespace DictionaryClient
             Me.lblChineseTitle.Text = "中文释义"
             Me.lblChineseTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             Me.tblDetails.Controls.Add(Me.lblChineseTitle, 0, 0)
-            Me.txtChinese.BorderStyle = BorderStyle.FixedSingle
+            Me.txtChinese.BorderStyle = BorderStyle.None
             Me.txtChinese.Dock = DockStyle.Fill
             Me.txtChinese.Font = New System.Drawing.Font("Microsoft YaHei", 10.5!)
             Me.txtChinese.ForeColor = ink
@@ -426,7 +427,7 @@ Namespace DictionaryClient
             Me.lblEnglishTitle.Text = "英文释义"
             Me.lblEnglishTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             Me.tblDetails.Controls.Add(Me.lblEnglishTitle, 0, 1)
-            Me.txtEnglish.BorderStyle = BorderStyle.FixedSingle
+            Me.txtEnglish.BorderStyle = BorderStyle.None
             Me.txtEnglish.Dock = DockStyle.Fill
             Me.txtEnglish.Font = New System.Drawing.Font("Microsoft YaHei", 10.5!)
             Me.txtEnglish.ForeColor = ink
@@ -451,7 +452,7 @@ Namespace DictionaryClient
             Me.lblPhrasesTitle.Text = "词组搭配"
             Me.lblPhrasesTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             Me.tblDetails.Controls.Add(Me.lblPhrasesTitle, 0, 2)
-            Me.txtPhrases.BorderStyle = BorderStyle.FixedSingle
+            Me.txtPhrases.BorderStyle = BorderStyle.None
             Me.txtPhrases.Dock = DockStyle.Fill
             Me.txtPhrases.Font = New System.Drawing.Font("Microsoft YaHei", 10.5!)
             Me.txtPhrases.ForeColor = ink
@@ -476,7 +477,7 @@ Namespace DictionaryClient
             Me.lblExampleTitle.Text = "真题例句"
             Me.lblExampleTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
             Me.tblDetails.Controls.Add(Me.lblExampleTitle, 0, 3)
-            Me.txtExample.BorderStyle = BorderStyle.FixedSingle
+            Me.txtExample.BorderStyle = BorderStyle.None
             Me.txtExample.Dock = DockStyle.Fill
             Me.txtExample.Font = New System.Drawing.Font("Microsoft YaHei", 10.5!)
             Me.txtExample.ForeColor = ink
@@ -622,7 +623,7 @@ Namespace DictionaryClient
             '
             ' btnRefreshLog
             '
-            Me.btnRefreshLog.BackColor = System.Drawing.Color.FromArgb(31, 58, 95)
+            Me.btnRefreshLog.BackColor = System.Drawing.Color.FromArgb(74, 79, 82)
             Me.btnRefreshLog.FlatAppearance.BorderSize = 0
             Me.btnRefreshLog.FlatStyle = FlatStyle.Flat
             Me.btnRefreshLog.Font = New System.Drawing.Font("Microsoft YaHei", 10.0!)
@@ -675,7 +676,7 @@ Namespace DictionaryClient
             '
             Me.lblAboutTitle.AutoSize = True
             Me.lblAboutTitle.Font = New System.Drawing.Font("Microsoft YaHei", 20.0!, System.Drawing.FontStyle.Bold)
-            Me.lblAboutTitle.ForeColor = System.Drawing.Color.FromArgb(31, 58, 95)
+            Me.lblAboutTitle.ForeColor = System.Drawing.Color.FromArgb(74, 79, 82)
             Me.lblAboutTitle.Location = New System.Drawing.Point(32, 30)
             Me.lblAboutTitle.Name = "lblAboutTitle"
             Me.lblAboutTitle.Size = New System.Drawing.Size(300, 38)
@@ -710,7 +711,7 @@ Namespace DictionaryClient
             Me.MinimumSize = New System.Drawing.Size(900, 600)
             Me.Name = "frmMain"
             Me.StartPosition = FormStartPosition.CenterScreen
-            Me.Text = "LikWord · 上岸词典"
+            Me.Text = "个人词典"
             Me.pnlNav.ResumeLayout(False)
             Me.pnlNav.PerformLayout()
             Me.pnlBrand.ResumeLayout(False)

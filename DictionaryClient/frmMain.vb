@@ -39,11 +39,12 @@ Namespace DictionaryClient
         Private _repoConfigured As Boolean = False
         Private _issueBase As String = ""
 
-        Private ReadOnly NavInk As System.Drawing.Color = System.Drawing.Color.FromArgb(31, 58, 95)
-        Private ReadOnly NavIdle As System.Drawing.Color = System.Drawing.Color.FromArgb(180, 195, 210)
-        Private ReadOnly Gold As System.Drawing.Color = System.Drawing.Color.FromArgb(201, 169, 97)
+        ' 莫兰迪色系
+        Private ReadOnly NavInk As System.Drawing.Color = BrandInk
+        Private ReadOnly NavIdle As System.Drawing.Color = System.Drawing.Color.FromArgb(196, 201, 199)
+        Private ReadOnly Gold As System.Drawing.Color = BrandGold
         Private ReadOnly White As System.Drawing.Color = System.Drawing.Color.White
-        Private ReadOnly Muted As System.Drawing.Color = System.Drawing.Color.FromArgb(110, 120, 135)
+        Private ReadOnly Muted As System.Drawing.Color = System.Drawing.Color.FromArgb(138, 143, 140)
 
         ''' <summary>查词结果的轻量视图模型。</summary>
         Private Class EntryView

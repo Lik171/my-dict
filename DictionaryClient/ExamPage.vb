@@ -29,7 +29,7 @@ Namespace DictionaryClient
         End Sub
 
         Private Sub CreateExamNav()
-            navExam = MakeNavButton("▤    备考词单", 248)
+            navExam = MakeNavButton("备考词单", 248)
             AddHandler navExam.Click, AddressOf navExam_Click
         End Sub
 
@@ -38,15 +38,15 @@ Namespace DictionaryClient
             pnlExam.Name = "pnlExam"
 
             Dim title As New Label()
-            title.Text = "专属备考词单"
-            title.Font = New Font("Microsoft YaHei", 15.0!, FontStyle.Bold)
+            title.Text = "按考试类别筛选真题高频词"
+            title.Font = New Font("Microsoft YaHei", 14.0!, FontStyle.Bold)
             title.ForeColor = BrandInk
             title.Location = New Point(24, 18)
             title.AutoSize = True
             pnlExam.Controls.Add(title)
 
             lblExamSummary = New Label()
-            lblExamSummary.Text = "词库索引载入中…"
+            lblExamSummary.Text = "正在筛选高频实词…"
             lblExamSummary.Font = New Font("Microsoft YaHei", 9.0!)
             lblExamSummary.ForeColor = Muted
             lblExamSummary.Location = New Point(24, 50)
@@ -94,23 +94,36 @@ Namespace DictionaryClient
             dgvExam.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing
 
             dgvExam.Columns.Add(New DataGridViewTextBoxColumn() With {
-                .HeaderText = "单词", .Width = 160, .Name = "colWord"})
+                .HeaderText = "单词", .Width = 130, .Name = "colWord"})
             dgvExam.Columns.Add(New DataGridViewTextBoxColumn() With {
-                .HeaderText = "备考标签", .Width = 240, .Name = "colTags"})
+                .HeaderText = "中文释义", .Width = 220, .Name = "colChinese"})
             dgvExam.Columns.Add(New DataGridViewTextBoxColumn() With {
-                .HeaderText = "CEFR", .Width = 90, .Name = "colCefr"})
+                .HeaderText = "标签", .Width = 150, .Name = "colTags"})
             dgvExam.Columns.Add(New DataGridViewTextBoxColumn() With {
-                .HeaderText = "提示", .Width = 180, .Name = "colHint"})
+                .HeaderText = "真题例句", .Width = 170, .Name = "colExample"})
 
             AddHandler dgvExam.CellValueNeeded, AddressOf dgvExam_CellValueNeeded
             AddHandler dgvExam.CellDoubleClick, AddressOf dgvExam_CellDoubleClick
             pnlExam.Controls.Add(dgvExam)
 
+            Dim btnAddSelected As New Button()
+            btnAddSelected.Text = "加入生词本"
+            btnAddSelected.Size = New Size(120, 32)
+            btnAddSelected.Location = New Point(24, 508)
+            btnAddSelected.Anchor = AnchorStyles.Bottom Or AnchorStyles.Left
+            btnAddSelected.Font = New Font("Microsoft YaHei", 9.5!)
+            btnAddSelected.FlatStyle = FlatStyle.Flat
+            btnAddSelected.BackColor = BrandTeal
+            btnAddSelected.ForeColor = Color.White
+            btnAddSelected.Cursor = Cursors.Hand
+            AddHandler btnAddSelected.Click, AddressOf btnAddExamWord_Click
+            pnlExam.Controls.Add(btnAddSelected)
+
             Dim hint As New Label()
-            hint.Text = "双击任意单词可直接查词 · 数据来自你的四六级真题词表"
+            hint.Text = "已过滤 the / a 等虚词 · 双击查看完整释义 · 选中后加入生词本复习"
             hint.Font = New Font("Microsoft YaHei", 8.5!)
             hint.ForeColor = Muted
-            hint.Location = New Point(24, 506)
+            hint.Location = New Point(156, 514)
             hint.Anchor = AnchorStyles.Bottom Or AnchorStyles.Left
             hint.AutoSize = True
             pnlExam.Controls.Add(hint)
@@ -144,9 +157,12 @@ Namespace DictionaryClient
                     If line.StartsWith("EXAMWORD", StringComparison.OrdinalIgnoreCase) Then
                         Dim p As String() = line.Split(ControlChars.Tab)
                         If p.Length >= 3 Then
-                            _examRows.Add(New String() {
-                                p(1), p(2), If(p.Length > 3, p(3), "-"),
-                                If(p(2).Contains("真题"), "含真题例句", "核心词汇")})
+                            Dim cn As String = If(p.Length > 4, p(4), "")
+                            If cn.Length = 0 OrElse cn = "-" Then cn = "—"
+                            Dim ex As String = If(p.Length > 5, p(5), "")
+                            If ex.Length = 0 OrElse ex = "-" Then ex = "—"
+                            Dim tags As String = p(2).Replace(",", " · ")
+                            _examRows.Add(New String() {p(1), cn, tags, ex})
                         End If
                     End If
                 Next
@@ -154,8 +170,8 @@ Namespace DictionaryClient
                 dgvExam.RowCount = _examRows.Count
                 dgvExam.Invalidate()
                 Dim catName As String = If(_examCategory = "all", "全部", _examCategory)
-                lblExamSummary.Text = catName & "词单：" & _examRows.Count &
-                                      " 词（按真题词频排序）"
+                lblExamSummary.Text = catName & "高频实词：" & _examRows.Count &
+                                      " 词（已剔除虚词，附中文释义与真题例句）"
             Catch ex As Exception
                 lblExamSummary.Text = "备考索引载入失败：" & ex.Message
             End Try
@@ -172,6 +188,34 @@ Namespace DictionaryClient
             If e.RowIndex < 0 OrElse e.RowIndex >= _examRows.Count Then Return
             ShowPage("query")
             DoQueryInternal(_examRows(e.RowIndex)(0))
+        End Sub
+
+        Private Sub btnAddExamWord_Click(sender As Object, e As EventArgs)
+            If dgvExam.CurrentRow Is Nothing Then
+                MessageBox.Show("请先在列表中选中一个单词。", "加入生词本",
+                                MessageBoxButtons.OK, MessageBoxIcon.Information)
+                Return
+            End If
+            Dim rowIdx As Integer = dgvExam.CurrentRow.Index
+            If rowIdx < 0 OrElse rowIdx >= _examRows.Count Then Return
+            Dim word As String = _examRows(rowIdx)(0)
+            Dim cn As String = _examRows(rowIdx)(1)
+            If cn = "—" Then cn = word
+
+            Try
+                Dim r As List(Of String) = TcpHelper.Send(String.Join(ControlChars.Tab.ToString(),
+                    "ADD", _username, word, cn, "", "", "", ""))
+                If r.Count > 0 AndAlso r(0).StartsWith("OK", StringComparison.OrdinalIgnoreCase) Then
+                    MessageBox.Show("已把「" & word & "」加入你的个人词库，可在生词本安排复习。",
+                                    "加入生词本", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                Else
+                    MessageBox.Show(If(r.Count > 0, r(0), "服务无响应"), "加入生词本",
+                                    MessageBoxButtons.OK, MessageBoxIcon.Information)
+                End If
+            Catch ex As Exception
+                MessageBox.Show("加入失败：" & ex.Message, "加入生词本",
+                                MessageBoxButtons.OK, MessageBoxIcon.Information)
+            End Try
         End Sub
 
         ''' <summary>查词成功后在结果卡片右上角显示备考标签与真题来源。</summary>

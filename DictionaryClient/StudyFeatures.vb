@@ -99,9 +99,9 @@ Namespace DictionaryClient
         End Function
 
         Private Sub CreateStudyNav()
-            navStudy = MakeNavButton("★    生词本", 296)
-            navQuiz = MakeNavButton("◇    单词测验", 344)
-            navStats = MakeNavButton("▦    学习统计", 392)
+            navStudy = MakeNavButton("生词本", 296)
+            navQuiz = MakeNavButton("单词测验", 344)
+            navStats = MakeNavButton("学习统计", 392)
             AddHandler navStudy.Click, AddressOf navStudy_Click
             AddHandler navQuiz.Click, AddressOf navQuiz_Click
             AddHandler navStats.Click, AddressOf navStats_Click
@@ -669,45 +669,44 @@ Namespace DictionaryClient
         Private Sub CreateStatsPage()
             pnlStats = MakePagePanel()
 
-            Dim title As New Label()
-            title.Text = "学习统计"
-            title.Font = New Font("Microsoft YaHei", 16.0!, FontStyle.Bold)
-            title.ForeColor = NavInk
-            title.Location = New Point(24, 16)
-            title.AutoSize = True
-            pnlStats.Controls.Add(title)
-
+            ' 顶部四个指标卡（页面标题由主窗体头部统一显示，不再重复）
             lblStatTotal = MakeMetric("累计查询", 24)
-            lblStatUnique = MakeMetric("独立词数", 192)
-            lblStatPersonal = MakeMetric("生词本", 360)
-            lblStatToday = MakeMetric("今日查询", 528)
+            lblStatUnique = MakeMetric("独立词数", 190)
+            lblStatPersonal = MakeMetric("生词本", 356)
+            lblStatToday = MakeMetric("今日查询", 522)
 
+            ' 左侧：高频词表格，铺满可用宽度的 58%，无老式边框
             dgvStats = New DataGridView()
-            dgvStats.Location = New Point(24, 126)
-            dgvStats.Size = New Size(400, 320)
+            dgvStats.Location = New Point(24, 122)
+            dgvStats.Size = New Size(390, 320)
             dgvStats.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left
             dgvStats.BackgroundColor = Color.White
-            dgvStats.BorderStyle = BorderStyle.FixedSingle
+            dgvStats.BorderStyle = BorderStyle.None
             dgvStats.AllowUserToAddRows = False
+            dgvStats.RowHeadersVisible = False
             dgvStats.ReadOnly = True
-            dgvStats.Font = New Font("Microsoft YaHei", 9.0!)
+            dgvStats.Font = New Font("Microsoft YaHei", 9.5!)
+            dgvStats.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing
             dgvStats.Columns.Add("colTopWord", "高频词")
             dgvStats.Columns.Add("colTopCount", "次数")
             dgvStats.Columns.Add("colTopDate", "最后查询")
+            dgvStats.Columns(0).Width = 130
+            dgvStats.Columns(1).Width = 80
+            dgvStats.Columns(2).AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill
             pnlStats.Controls.Add(dgvStats)
 
+            ' 右侧：柱状图卡，贴合右边缘
             pnlChart = New Panel()
-            pnlChart.Location = New Point(440, 126)
-            pnlChart.Size = New Size(256, 320)
+            pnlChart.Location = New Point(430, 122)
+            pnlChart.Size = New Size(266, 320)
             pnlChart.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Right
-            pnlChart.BackColor = Color.White
-            pnlChart.BorderStyle = BorderStyle.FixedSingle
+            pnlChart.BackColor = Color.FromArgb(248, 246, 240)
             AddHandler pnlChart.Paint, AddressOf Chart_Paint
             pnlStats.Controls.Add(pnlChart)
 
-            _btnExport = MakeButton("导出个人词库 CSV", 24, 462, 150, 32, False)
-            _btnImport = MakeButton("导入个人词库", 182, 462, 120, 32, False)
-            _btnBackup = MakeButton("备份四文件", 310, 462, 110, 32, False)
+            _btnExport = MakeButton("导出 CSV", 24, 456, 104, 32, False)
+            _btnImport = MakeButton("导入词库", 138, 456, 104, 32, False)
+            _btnBackup = MakeButton("备份数据", 252, 456, 104, 32, False)
             AddHandler _btnExport.Click, AddressOf btnExport_Click
             AddHandler _btnImport.Click, AddressOf btnImport_Click
             AddHandler _btnBackup.Click, AddressOf btnBackup_Click
@@ -717,21 +716,27 @@ Namespace DictionaryClient
         End Sub
 
         Private Function MakeMetric(label As String, x As Integer) As Label
+            Dim card As New Panel()
+            card.Location = New Point(x, 20)
+            card.Size = New Size(150, 82)
+            card.BackColor = Color.FromArgb(248, 246, 240)
+            pnlStats.Controls.Add(card)
+
             Dim cap As New Label()
             cap.Text = label
-            cap.Font = New Font("Microsoft YaHei", 9.0!)
+            cap.Font = New Font("Microsoft YaHei", 9.5!)
             cap.ForeColor = Muted
-            cap.Location = New Point(x, 68)
-            cap.Size = New Size(150, 20)
-            pnlStats.Controls.Add(cap)
+            cap.Location = New Point(14, 12)
+            cap.AutoSize = True
+            card.Controls.Add(cap)
 
             Dim value As New Label()
             value.Text = "0"
-            value.Font = New Font("Microsoft YaHei", 18.0!, FontStyle.Bold)
-            value.ForeColor = NavInk
-            value.Location = New Point(x, 88)
-            value.Size = New Size(150, 34)
-            pnlStats.Controls.Add(value)
+            value.Font = New Font("Microsoft YaHei", 20.0!, FontStyle.Bold)
+            value.ForeColor = BrandInk
+            value.Location = New Point(14, 36)
+            value.AutoSize = True
+            card.Controls.Add(value)
             Return value
         End Function
 
@@ -762,11 +767,13 @@ Namespace DictionaryClient
 
         Private Sub Chart_Paint(sender As Object, e As PaintEventArgs)
             Dim g As Graphics = e.Graphics
-            g.Clear(Color.White)
-            Dim titleFont As New Font("Microsoft YaHei", 9.0!)
-            g.DrawString("高频词 TOP 10", titleFont, Brushes.SlateGray, 10, 8)
+            g.Clear(Color.FromArgb(248, 246, 240))
+            Dim titleFont As New Font("Microsoft YaHei", 9.5!)
+            g.DrawString("高频词 TOP 10", titleFont, New SolidBrush(BrandInk), 14, 12)
+            g.DrawLine(New Pen(BrandLine, 1.0!), 14, 34, 250, 34)
             If _chartRows.Count = 0 Then
-                g.DrawString("暂无数据", titleFont, Brushes.LightGray, 10, 120)
+                g.DrawString("还没有查询记录，查几个词后这里会显示热词分布",
+                             titleFont, New SolidBrush(Muted), 14, 130)
                 Return
             End If
             Dim max As Integer = 1
@@ -780,15 +787,15 @@ Namespace DictionaryClient
                 Dim h As Integer = CInt(220 * IntTry(_chartRows(i), 1) / max)
                 Dim x As Integer = startX + i * (barW + gap)
                 Dim y As Integer = 290 - h
-                g.FillRectangle(New SolidBrush(Accent), x, y, barW, h)
-                g.DrawString(_chartRows(i)(0), titleFont, Brushes.SlateGray, x - 2, 294)
+                g.FillRectangle(New SolidBrush(BrandTeal), x, y, barW, h)
+                g.DrawString(_chartRows(i)(0), titleFont, New SolidBrush(Muted), x - 2, 294)
             Next
         End Sub
 
         ' ==================== 导入 / 导出 / 备份 / 朗读 ====================
 
         Private Sub CreateUtilityButtons()
-            _btnSpeak = MakeButton("🔊 朗读", 24, 496, 96, 26, False)
+            _btnSpeak = MakeButton("朗读", 24, 496, 72, 26, False)
             AddHandler _btnSpeak.Click, AddressOf btnSpeak_Click
             pnlResultCard.Controls.Add(_btnSpeak)
             _btnSpeak.BringToFront()

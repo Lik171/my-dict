@@ -21,10 +21,10 @@ Namespace DictionaryClient
 
         <System.Diagnostics.DebuggerStepThrough()>
         Private Sub InitializeComponent()
-            Dim navy As System.Drawing.Color = System.Drawing.Color.FromArgb(22, 40, 63)
-            Dim ink As System.Drawing.Color = System.Drawing.Color.FromArgb(31, 58, 95)
-            Dim gold As System.Drawing.Color = System.Drawing.Color.FromArgb(201, 169, 97)
-            Dim muted As System.Drawing.Color = System.Drawing.Color.FromArgb(130, 145, 155)
+            Dim navy As System.Drawing.Color = System.Drawing.Color.FromArgb(117, 134, 143)
+            Dim ink As System.Drawing.Color = System.Drawing.Color.FromArgb(74, 79, 82)
+            Dim gold As System.Drawing.Color = System.Drawing.Color.FromArgb(185, 159, 151)
+            Dim muted As System.Drawing.Color = System.Drawing.Color.FromArgb(138, 143, 140)
 
             Me.pnlLeft = New Panel()
             Me.lblBig = New Label()
@@ -62,31 +62,31 @@ Namespace DictionaryClient
             ' lblBig
             '
             Me.lblBig.AutoSize = True
-            Me.lblBig.Font = New System.Drawing.Font("Microsoft YaHei", 34.0!, System.Drawing.FontStyle.Bold)
-            Me.lblBig.ForeColor = gold
+            Me.lblBig.Font = New System.Drawing.Font("Microsoft YaHei", 28.0!, System.Drawing.FontStyle.Bold)
+            Me.lblBig.ForeColor = System.Drawing.Color.FromArgb(244, 241, 235)
             Me.lblBig.Location = New System.Drawing.Point(38, 70)
             Me.lblBig.Name = "lblBig"
-            Me.lblBig.Size = New System.Drawing.Size(210, 64)
-            Me.lblBig.Text = "词 · 典"
+            Me.lblBig.Size = New System.Drawing.Size(210, 56)
+            Me.lblBig.Text = "个人词典"
             '
             ' lblBigSub
             '
             Me.lblBigSub.AutoSize = True
             Me.lblBigSub.Font = New System.Drawing.Font("Segoe UI", 10.0!)
-            Me.lblBigSub.ForeColor = System.Drawing.Color.FromArgb(120, 140, 160)
+            Me.lblBigSub.ForeColor = System.Drawing.Color.FromArgb(206, 199, 186)
             Me.lblBigSub.Location = New System.Drawing.Point(40, 140)
             Me.lblBigSub.Name = "lblBigSub"
             Me.lblBigSub.Size = New System.Drawing.Size(200, 20)
-            Me.lblBigSub.Text = "WORDS  &  MEANINGS"
+            Me.lblBigSub.Text = "ENGLISH · CHINESE"
             '
             ' lblQuote
             '
             Me.lblQuote.Font = New System.Drawing.Font("Microsoft YaHei", 11.0!)
-            Me.lblQuote.ForeColor = System.Drawing.Color.FromArgb(180, 195, 210)
+            Me.lblQuote.ForeColor = System.Drawing.Color.FromArgb(196, 202, 198)
             Me.lblQuote.Location = New System.Drawing.Point(38, 300)
             Me.lblQuote.Name = "lblQuote"
             Me.lblQuote.Size = New System.Drawing.Size(210, 100)
-            Me.lblQuote.Text = "一词一世界" & Environment.NewLine & "记下每一个" & Environment.NewLine & "值得留住的词"
+            Me.lblQuote.Text = "查词 · 积累 · 记忆" & Environment.NewLine & "把每一个生词" & Environment.NewLine & "变成你的长期记忆"
             '
             ' pnlRight
             '
@@ -266,7 +266,7 @@ Namespace DictionaryClient
             Me.MinimizeBox = False
             Me.Name = "frmLogin"
             Me.StartPosition = FormStartPosition.CenterScreen
-            Me.Text = "LikWord · 上岸词典"
+            Me.Text = "个人词典"
             Me.pnlLeft.ResumeLayout(False)
             Me.pnlLeft.PerformLayout()
             Me.pnlRight.ResumeLayout(False)

@@ -245,8 +245,10 @@ Namespace DictionaryServer
                         response.Add(String.Join(ControlChars.Tab.ToString(),
                             "EXAMLIST", category, items.Count.ToString()))
                         For Each e As ExamInfo In items
+                            Dim cn As String = If(e.Chinese, "").Replace(ControlChars.Tab, " "c).Replace(vbCr, " "c).Replace(vbLf, " "c)
+                            Dim ex As String = If(e.ExampleZh, "").Replace(ControlChars.Tab, " "c).Replace(vbCr, " "c).Replace(vbLf, " "c)
                             response.Add(String.Join(ControlChars.Tab.ToString(),
-                                "EXAMWORD", e.Word, e.Tags, e.Cefr))
+                                "EXAMWORD", e.Word, e.Tags, e.Cefr, cn, ex))
                         Next
                         response.Add("ENDEXAM")
 

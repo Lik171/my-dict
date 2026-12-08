@@ -60,10 +60,12 @@ def main():
         r = request("EXAMINFO\tzzzznotfoundword")
         check("不存在的词返回 NOEXAM", r[0] == "NOEXAM", r[0])
 
-        # 3. 词单分类
+        # 3. 词单分类（过滤虚词，附中文释义与真题例句）
         r = request("EXAMLIST\tall")
-        words = [x for x in r if x.startswith("EXAMWORD\t")]
+        words = [x.split("\t") for x in r if x.startswith("EXAMWORD\t")]
         check("EXAMLIST 全部词单", r[0].startswith("EXAMLIST") and r[-1] == "ENDEXAM" and len(words) == 500, r[0])
+        check("词单已过滤 the/a/to 虚词", all(w[1].lower() not in ("the", "a", "to", "and", "of") for w in words), str([w[1] for w in words[:5]]))
+        check("词单行含中文释义与例句字段", all(len(w) >= 6 for w in words), str(words[0][:4]))
 
         r = request("EXAMLIST\t六级")
         words6 = [x.split("\t") for x in r if x.startswith("EXAMWORD\t")]
