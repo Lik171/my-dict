@@ -170,6 +170,34 @@ Namespace DictionaryServer
         Public Property LastDate As String = ""
     End Class
 
+    ''' <summary>生词本条目：个人词条 + 复习进度（艾宾浩斯盒子）。</summary>
+    Public Class StudyEntry
+        Public Property Word As String = ""
+        Public Property Phonetic As String = ""
+        Public Property Chinese As String = ""
+        Public Property Box As Integer = 0
+        Public Property DueDate As String = ""
+        Public Property Mastery As Integer = 0
+        Public Property Correct As Integer = 0
+        Public Property Wrong As Integer = 0
+        Public Property LastReview As String = ""
+
+        ''' <summary>把掌握度转成 0~5 颗星字符串。</summary>
+        Public Function Stars() As String
+            Dim n As Integer = Math.Max(0, Math.Min(5, Mastery))
+            Return New String("★"c, n) & New String("☆"c, 5 - n)
+        End Function
+    End Class
+
+    ''' <summary>学习统计汇总：查询总量、独立词数、个人词数、今日查询量与高频词。</summary>
+    Public Class StatsSummary
+        Public Property TotalQueries As Integer = 0
+        Public Property UniqueWords As Integer = 0
+        Public Property PersonalWords As Integer = 0
+        Public Property TodayQueries As Integer = 0
+        Public Property TopWords As New List(Of LogEntry)()
+    End Class
+
     ''' <summary>反向查词命中项：词条 + 命中的语言码 + 匹配的文本。</summary>
     Public Class ReverseHit
         Public Property Entry As WordEntry = Nothing
@@ -713,10 +741,13 @@ Namespace DictionaryServer
                 Return "ERR 单词和中文释义不能为空"
             End If
 
-            ' 固定 7 列：用户名 + 单词 / 音标 / 中文 / 英文 / 搭配 / 例句。
+            ' 列 0~6：用户名 / 单词 / 音标 / 中文 / 英文 / 搭配 / 例句
+            ' 列 7    ：扩展语言包（保留兼容，本期为空）
+            ' 列 8~13：复习盒 / 到期日 / 掌握度 / 正确数 / 错误数 / 上次复习日
             ' extraMeanings 参数仅为兼容旧调用保留，不再写入文件。
-            Dim record As String = String.Join(ControlChars.Tab.ToString(),
-                username, word, phonetic, chinese, english, phrases, example)
+            Dim today As String = DateTime.Now.ToString("yyyy-MM-dd")
+            Dim studyTail As String = String.Join(ControlChars.Tab.ToString(),
+                "0", today, "0", "0", "0", today)
 
             SyncLock _personalLock
                 Try
@@ -728,14 +759,26 @@ Namespace DictionaryServer
                         If parts.Length >= 2 AndAlso
                            String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) AndAlso
                            String.Equals(parts(1), word, StringComparison.OrdinalIgnoreCase) Then
-                            lines(i) = record
+                            ' 更新释义时保留已有复习进度，避免「加入生词本」把掌握度清零。
+                            If parts.Length > 13 Then
+                                Dim tail As New List(Of String)()
+                                For k As Integer = 8 To 13
+                                    tail.Add(If(k < parts.Length, parts(k), studyTail.Split(ControlChars.Tab)(k - 8)))
+                                Next
+                                studyTail = String.Join(ControlChars.Tab.ToString(), tail)
+                            End If
+                            lines(i) = String.Join(ControlChars.Tab.ToString(),
+                                username, word, phonetic, chinese, english, phrases, example,
+                                If(parts.Length > 7, parts(7), ""), studyTail)
                             updated = True
                             Exit For
                         End If
                     Next
 
                     If Not updated Then
-                        lines.Add(record)
+                        lines.Add(String.Join(ControlChars.Tab.ToString(),
+                            username, word, phonetic, chinese, english, phrases, example,
+                            "", studyTail))
                     End If
 
                     WriteLines(_personalPath, lines)
@@ -801,6 +844,187 @@ Namespace DictionaryServer
             End SyncLock
 
             Return result.OrderBy(Function(e) e.Word, StringComparer.OrdinalIgnoreCase).ToList()
+        End Function
+
+        ' ==================== 生词本 / 间隔重复复习 ====================
+
+        ''' <summary>复习间隔（天）：盒子 0~5 对应 1/2/4/7/15/30 天。</summary>
+        Private Shared ReadOnly ReviewIntervals As Integer() = New Integer() {1, 2, 4, 7, 15, 30}
+
+        Private Shared Function IntAt(parts As String(), index As Integer, Optional fallback As Integer = 0) As Integer
+            Dim n As Integer = fallback
+            If index < parts.Length Then Integer.TryParse(parts(index), n)
+            Return n
+        End Function
+
+        ''' <summary>
+        ''' 列出用户的生词本（即个人词库 + 复习进度）。
+        ''' 兼容早期只有 7 列的记录：复习字段按默认值（盒 0 / 今天到期 / 0 星）处理。
+        ''' 到期且今天之前的词排在最前面，方便「今日复习」。
+        ''' </summary>
+        Public Function ListStudyWords(username As String) As List(Of StudyEntry)
+            Dim result As New List(Of StudyEntry)()
+            Dim today As String = DateTime.Now.ToString("yyyy-MM-dd")
+
+            SyncLock _personalLock
+                Try
+                    For Each line As String In ReadLines(_personalPath)
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 2 AndAlso
+                           String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) Then
+                            Dim e As New StudyEntry With {
+                                .Word = parts(1),
+                                .Phonetic = If(parts.Length > 2, parts(2), ""),
+                                .Chinese = If(parts.Length > 3, parts(3), ""),
+                                .Box = If(parts.Length > 8, IntAt(parts, 8), 0),
+                                .DueDate = If(parts.Length > 9 AndAlso parts(9).Length > 0, parts(9), today),
+                                .Mastery = If(parts.Length > 10, IntAt(parts, 10), 0),
+                                .Correct = If(parts.Length > 11, IntAt(parts, 11), 0),
+                                .Wrong = If(parts.Length > 12, IntAt(parts, 12), 0),
+                                .LastReview = If(parts.Length > 13, parts(13), "")
+                            }
+                            If e.Phonetic = "-" Then e.Phonetic = ""
+                            If e.Chinese = "-" Then e.Chinese = ""
+                            If parts.Length = 3 Then e.Chinese = parts(2)
+                            result.Add(e)
+                        End If
+                    Next
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 读取生词本失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+
+            Return result.OrderBy(Function(e) e.DueDate).ThenBy(
+                Function(e) e.Word, StringComparer.OrdinalIgnoreCase).ToList()
+        End Function
+
+        ''' <summary>
+        ''' 复习打分：答对则盒子 +1、掌握度 +1，按新盒子顺延到期日；
+        ''' 答错则盒子归 0、掌握度 -1，明天再复习。写回 personal_dict.txt 的复习字段。
+        ''' </summary>
+        Public Function StudyReview(username As String, word As String, correct As Boolean) As String
+            If String.IsNullOrWhiteSpace(word) Then Return "ERR 单词不能为空"
+
+            SyncLock _personalLock
+                Try
+                    Dim lines As List(Of String) = ReadLines(_personalPath)
+                    Dim today As String = DateTime.Now.ToString("yyyy-MM-dd")
+                    Dim found As Boolean = False
+
+                    For i As Integer = 0 To lines.Count - 1
+                        Dim parts As String() = lines(i).Split(ControlChars.Tab)
+                        If parts.Length >= 2 AndAlso
+                           String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) AndAlso
+                           String.Equals(parts(1), word, StringComparison.OrdinalIgnoreCase) Then
+                            Dim box As Integer = If(parts.Length > 8, IntAt(parts, 8), 0)
+                            Dim mastery As Integer = If(parts.Length > 10, IntAt(parts, 10), 0)
+                            Dim ok As Integer = If(parts.Length > 11, IntAt(parts, 11), 0)
+                            Dim bad As Integer = If(parts.Length > 12, IntAt(parts, 12), 0)
+
+                            If correct Then
+                                box = Math.Min(box + 1, ReviewIntervals.Length - 1)
+                                mastery = Math.Min(mastery + 1, 5)
+                                ok += 1
+                            Else
+                                box = 0
+                                mastery = Math.Max(mastery - 1, 0)
+                                bad += 1
+                            End If
+
+                            Dim due As String = DateTime.Now.AddDays(ReviewIntervals(box)).ToString("yyyy-MM-dd")
+                            Dim tail As String = String.Join(ControlChars.Tab.ToString(),
+                                box.ToString(), due, mastery.ToString(),
+                                ok.ToString(), bad.ToString(), today)
+
+                            Dim head As New List(Of String)()
+                            For k As Integer = 0 To 7
+                                head.Add(If(k < parts.Length, parts(k), ""))
+                            Next
+                            lines(i) = String.Join(ControlChars.Tab.ToString(), head) &
+                                       ControlChars.Tab & tail
+                            found = True
+                            Exit For
+                        End If
+                    Next
+
+                    If Not found Then Return "ERR 生词本中没有：" & word
+                    WriteLines(_personalPath, lines)
+                    Return If(correct, "OK 答对了！复习盒已升级", "OK 答错了，明天再见一次")
+                Catch ex As Exception
+                    Return "ERR 复习记录失败：" & ex.Message
+                End Try
+            End SyncLock
+        End Function
+
+        ''' <summary>从生词本移除词条（只动个人词库，不影响公共词库）。</summary>
+        Public Function StudyRemove(username As String, word As String) As String
+            SyncLock _personalLock
+                Try
+                    Dim lines As List(Of String) = ReadLines(_personalPath)
+                    Dim kept As New List(Of String)()
+                    Dim removed As Boolean = False
+                    For Each line As String In lines
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 2 AndAlso
+                           String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) AndAlso
+                           String.Equals(parts(1), word, StringComparison.OrdinalIgnoreCase) Then
+                            removed = True
+                        Else
+                            kept.Add(line)
+                        End If
+                    Next
+                    If Not removed Then Return "ERR 生词本中没有：" & word
+                    WriteLines(_personalPath, kept)
+                    Return "OK 已从生词本移除：" & word
+                Catch ex As Exception
+                    Return "ERR 移除失败：" & ex.Message
+                End Try
+            End SyncLock
+        End Function
+
+        ' ==================== 学习统计 ====================
+
+        ''' <summary>汇总查询日志与个人词库，生成统计看板所需数据。</summary>
+        Public Function GetStats(username As String) As StatsSummary
+            Dim s As New StatsSummary()
+            Dim today As String = DateTime.Now.ToString("yyyy-MM-dd")
+
+            SyncLock _logsLock
+                Try
+                    For Each line As String In ReadLines(_logsPath)
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 4 AndAlso
+                           String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) Then
+                            Dim count As Integer = 0
+                            Integer.TryParse(parts(2), count)
+                            s.TotalQueries += count
+                            s.UniqueWords += 1
+                            If parts(3) = today Then s.TodayQueries += count
+                            s.TopWords.Add(New LogEntry With {
+                                .Word = parts(1), .Count = count, .LastDate = parts(3)})
+                        End If
+                    Next
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 统计日志失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+
+            SyncLock _personalLock
+                Try
+                    For Each line As String In ReadLines(_personalPath)
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 2 AndAlso
+                           String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) Then
+                            s.PersonalWords += 1
+                        End If
+                    Next
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 统计个人词库失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+
+            s.TopWords = s.TopWords.OrderByDescending(Function(e) e.Count).Take(10).ToList()
+            Return s
         End Function
 
         ' ==================== 日志模块 ====================

@@ -88,7 +88,10 @@ Namespace DictionaryClient
                         While line IsNot Nothing
                             lines.Add(line)
                             If line.StartsWith("ENDLOG", StringComparison.OrdinalIgnoreCase) OrElse
-                               line.StartsWith("ENDLIST", StringComparison.OrdinalIgnoreCase) Then
+                               line.StartsWith("ENDLIST", StringComparison.OrdinalIgnoreCase) OrElse
+                               line.StartsWith("ENDSTUDY", StringComparison.OrdinalIgnoreCase) OrElse
+                               line.StartsWith("ENDSTATS", StringComparison.OrdinalIgnoreCase) OrElse
+                               line.StartsWith("ENDBACKUP", StringComparison.OrdinalIgnoreCase) Then
                                 Exit While
                             End If
                             line = reader.ReadLine()

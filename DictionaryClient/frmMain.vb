@@ -61,6 +61,7 @@ Namespace DictionaryClient
             _username = username
 
             ApplyResponsiveLayout()
+            InitStudyFeatures()
 
             _filterTimer = New System.Windows.Forms.Timer()
             _filterTimer.Interval = 150
@@ -228,10 +229,12 @@ Namespace DictionaryClient
             navLog.ForeColor = If(page = "log", White, NavIdle)
             navAbout.ForeColor = If(page = "about", White, NavIdle)
 
+            HighlightStudyNav(page)
             pnlQuery.Visible = (page = "query")
             pnlDict.Visible = (page = "dict")
             pnlLog.Visible = (page = "log")
             pnlAbout.Visible = (page = "about")
+            SetStudyPageVisibility(page)
 
             Select Case page
                 Case "query"
@@ -248,7 +251,18 @@ Namespace DictionaryClient
                 Case "about"
                     lblTitle.Text = "关于"
                     lblSubtitle.Text = "关于本系统与技术实现"
+                Case "study"
+                    lblTitle.Text = "生词本"
+                    lblSubtitle.Text = "间隔重复复习 · 按 1/2/4/7/15/30 天安排"
+                Case "quiz"
+                    lblTitle.Text = "单词测验"
+                    lblSubtitle.Text = "从生词本抽题 · 答错自动回到第一轮复习"
+                Case "stats"
+                    lblTitle.Text = "学习统计"
+                    lblSubtitle.Text = "高频词、学习量与掌握度一目了然"
             End Select
+
+            LoadStudyPage(page)
         End Sub
 
         Private Sub navQuery_Click(sender As Object, e As EventArgs) Handles navQuery.Click

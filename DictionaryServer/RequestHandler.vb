@@ -1,5 +1,6 @@
 ﻿Imports System
 Imports System.Collections.Generic
+Imports System.IO
 Imports System.Text
 
 Namespace DictionaryServer
@@ -161,6 +162,66 @@ Namespace DictionaryServer
                             Next
                             response.Add("ENDLIST")
                         End If
+
+                    Case "STUDYLIST"
+                        ' STUDYLIST <用户名> —— 生词本（个人词库 + 复习进度），ENDSTUDY 结束。
+                        If parts.Length < 2 Then
+                            response.Add("ERR 请求格式错误")
+                        Else
+                            Dim items As List(Of StudyEntry) = _store.ListStudyWords(parts(1))
+                            response.Add("STUDY " & parts(1) & " 共 " & items.Count & " 条")
+                            For Each s As StudyEntry In items
+                                response.Add(String.Join(ControlChars.Tab.ToString(),
+                                    "CARD", s.Word, s.Phonetic, s.Chinese,
+                                    s.Box.ToString(), s.DueDate, s.Mastery.ToString(),
+                                    s.Correct.ToString(), s.Wrong.ToString()))
+                            Next
+                            response.Add("ENDSTUDY")
+                        End If
+
+                    Case "STUDYREVIEW"
+                        ' STUDYREVIEW <用户名> <单词> <1|0> —— 复习打分，更新复习盒与到期日。
+                        If parts.Length < 4 Then
+                            response.Add("ERR 请求格式错误")
+                        Else
+                            Dim ok As Boolean = (parts(3) = "1")
+                            response.Add(_store.StudyReview(parts(1), parts(2), ok))
+                        End If
+
+                    Case "STUDYREMOVE"
+                        ' STUDYREMOVE <用户名> <单词> —— 从生词本移除，不影响公共词库。
+                        If parts.Length < 3 Then
+                            response.Add("ERR 请求格式错误")
+                        Else
+                            response.Add(_store.StudyRemove(parts(1), parts(2)))
+                        End If
+
+                    Case "STATS"
+                        ' STATS <用户名> —— 学习统计：汇总行 + TOP 高频词，ENDSTATS 结束。
+                        If parts.Length < 2 Then
+                            response.Add("ERR 请求格式错误")
+                        Else
+                            Dim st As StatsSummary = _store.GetStats(parts(1))
+                            response.Add(String.Join(ControlChars.Tab.ToString(),
+                                "STATS", st.TotalQueries.ToString(), st.UniqueWords.ToString(),
+                                st.PersonalWords.ToString(), st.TodayQueries.ToString()))
+                            For Each le As LogEntry In st.TopWords
+                                response.Add(String.Join(ControlChars.Tab.ToString(),
+                                    "TOP", le.Word, le.Count.ToString(), le.LastDate))
+                            Next
+                            response.Add("ENDSTATS")
+                        End If
+
+                    Case "BACKUP"
+                        ' BACKUP —— 打包四个数据文件（base64），供客户端一键备份。
+                        For Each name As String In New String() {
+                            "users.txt", "dictionary.txt", "personal_dict.txt", "logs.txt"}
+                            Dim path As String = System.IO.Path.Combine(_store.DataDirectory, name)
+                            Dim data As Byte() = If(File.Exists(path), File.ReadAllBytes(path), New Byte(-1) {})
+                            response.Add(String.Join(ControlChars.Tab.ToString(),
+                                "FILE", name, Convert.ToBase64String(data)))
+                        Next
+                        response.Add("ENDBACKUP")
 
                     Case "PING"
                         response.Add("OK PONG")

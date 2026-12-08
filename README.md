@@ -91,7 +91,10 @@ D:\CS\
 | 查词 | **英译汉 / 汉译英**；固定展示中文释义、英文释义、词组搭配、真题例句四个区块，布局简洁；输入中文释义会反查并列出候选英文词；未找到时可一键录入新词，或点「**投稿到 GitHub**」提交给维护者 |
 | 词库 | 界面只有**一个词库页**：**全部公共词条（只读）+ 你的个人词条**，用「来源」列区分；个人词条只写 `personal_dict.txt`，不会修改公共词库。固定五列；**英文按单词开头筛选**（`p` → `pace`、`panda`…），中文按释义内容筛选（`苹果` → apple），150ms 自动筛选，也可点「筛选」按钮或按回车立即筛选，「清除」按钮复位；结果数实时显示。双击词条直接带到查词页 |
 | 学习日志 | 按查询次数降序展示，**自带音标与释义速览**，**点击任意单词即自动跳转查词** |
-| 关于 | 系统与技术说明；「**检查词库更新**」从 GitHub 拉取最新公共词库 |
+| 生词本 | 查过的词加入生词本，按 **1/2/4/7/15/30 天**安排复习；星级掌握度、今日待复习筛选、答错自动回到第一轮 |
+| 单词测验 | 从生词本抽题，支持**英译汉 / 汉译英**两种模式，四选一；答对升级复习盒、答错明天再见，答完显示得分 |
+| 学习统计 | 累计查询、独立词数、生词本数量、今日查询四项指标 + TOP10 高频词榜单与柱状图，支持导出 CSV |
+| 关于 | 系统与技术说明；「**检查词库更新**」从 GitHub 拉取最新公共词库；四个数据文件一键备份、个人词库批量导入导出、系统 TTS 朗读单词 |
 
 ---
 
@@ -120,6 +123,25 @@ set DICT_REPO_ISSUES=https://github.com/Lik171/my-dict/issues/new
 
 ---
 
+## 三·二、学习增强（生词本 / 测验 / 统计 / 动效）
+
+把「查完就走」变成「查完能记住」：全部基于现有数据文件，不引入数据库、不引入第三方库。
+
+| 能力 | 实现 |
+|------|------|
+| 间隔重复复习 | 复习进度写在 `personal_dict.txt` 第 9~14 列；答对盒 +1 并按 1/2/4/7/15/30 天顺延，答错归零、明天再练 |
+| 掌握度星级 | 0~5 星，答对 +1、答错 -1；生词本按到期日升序排列，可只看今日待复习 |
+| 单词测验 | 从生词本随机抽最多 10 题，四选一；英译汉考中文释义，汉译英考英文词头；计分并把结果回写复习盒 |
+| 学习统计 | `STATS` 命令聚合日志与个人词库；TOP10 榜单 + 自绘柱状图（不依赖图表库），可导出 CSV |
+| 导入导出备份 | 个人词库支持 txt/CSV 批量导入与 CSV 导出；`BACKUP` 命令把四个数据文件 base64 打包，客户端一键落盘 |
+| 发音 | 查词页「朗读」按钮调用 .NET Framework 自带 `System.Speech`，离线可用 |
+| 轻量动效 | 页面淡入 + 侧滑、按钮悬停高亮、答题正确/错误的渐隐反馈；全部用 WinForms Timer 实现，无动画库 |
+
+新增协议：`STUDYLIST` / `STUDYREVIEW` / `STUDYREMOVE` / `STATS` / `BACKUP`，详见《docs/协议说明.md》。
+专项测试 `tools\selftest_study.py` 覆盖 25 个断言，全部通过。
+
+---
+
 ## 四、功能对照表
 
 | 需求 | 实现位置 |
@@ -139,6 +161,11 @@ set DICT_REPO_ISSUES=https://github.com/Lik171/my-dict/issues/new
 | 界面简洁自适应 | `tblDetails` 四行百分比布局 + `ApplyResponsiveLayout()` 的 Anchor 设置 |
 | 日志点击即查 / 释义速览 | `ENTRY` 附带音标与速览字段；`frmMain.dgvLogs_CellClick` |
 | 账号不丢失 / 重名校验 | `Program.ResolveDataDir` 统一数据目录；`DataStore.Register` 查重 |
+| 生词本 / 间隔复习 | `DataStore.ListStudyWords` / `StudyReview`（personal_dict 第 9~14 列）+ `STUDYLIST` / `STUDYREVIEW` |
+| 单词测验 | `StudyFeatures.vb` 本地抽题与四选一，答题结果回写复习盒 |
+| 学习统计与图表 | `DataStore.GetStats` + `STATS` 命令 + `Chart_Paint` 自绘柱状图 |
+| 批量导入导出 / 四文件备份 | `btnImport_Click` / `btnExport_Click` / `btnBackup_Click` + `BACKUP` 命令 |
+| TTS 发音 / 页面动效 | `System.Speech.Synthesis` + WinForms Timer（`StudyFeatures.vb`） |
 
 ---
 
@@ -151,7 +178,11 @@ set DICT_REPO_ISSUES=https://github.com/Lik171/my-dict/issues/new
 5. 点「录入为新词」，可填音标、中文释义、英文释义、搭配、例句后保存 → 再查一次 → 命中**个人词库**
 6. 切到「学习日志」→ 每行自带音标与释义速览，**点击任意单词自动跳到查词页并查询**
 7. 注册第二个账号 `tom`，登录查 `quokka` → 仍未找到（用户隔离）；**再次注册同名 `tom` → 返回「用户名已存在」**，关闭重开客户端后账号仍在
-8. 打开 `data\logs.txt` / `data\personal_dict.txt` → 直接看到带用户标签的纯文本记录
+8. 打开 `data\logs.txt` / `data\personal_dict.txt` → 直接看到带用户标签的纯文本记录（个人词库末尾还带复习盒、到期日和掌握度）
+9. 切到「生词本」→ 点「加入当前词」把当前词加进来；点「只看今日复习」查看待复习词；点「开始复习」直接进测验
+10. 在「单词测验」选英译汉或汉译英 → 四选一答题，答对有绿色渐隐反馈、答错有红色反馈并回到第一轮；答完看得分
+11. 切到「学习统计」→ 看四项指标、TOP10 高频词与柱状图；点「导出个人词库 CSV」或「备份四文件」体验数据导出
+12. 在查词页点「朗读」听系统 TTS 发音；切换导航页可见淡入侧滑动效，按钮悬停会高亮
 
 > 注意：14085 词库已收录 `serendipity`（GRE 词汇），不要再用它演示「未找到」；请用 `quokka`。
 >
@@ -165,7 +196,7 @@ set DICT_REPO_ISSUES=https://github.com/Lik171/my-dict/issues/new
 
 ---
 
-## 七、验收记录（2026-12-02）
+## 七、验收记录（2026-12-08 更新）
 
 **编译验证**：VS 构建工具实际编译解决方案，返回码 0，两个 exe 均生成。
 
@@ -185,7 +216,9 @@ set DICT_REPO_ISSUES=https://github.com/Lik171/my-dict/issues/new
 | 未注册与密码错误提示区分 | PASS |
 
 补充回归：`selftest_rich.py` 13/13、`selftest_reverse.py` 31/31、
-`selftest_community.py` 15/15（占位 / 版本一致 / 更新成功 / 非法拒绝 / 断网降级）。
+`selftest_community.py` 15/15（占位 / 版本一致 / 更新成功 / 非法拒绝 / 断网降级）、
+`selftest_study.py` 25/25（生词本 / 答对升级 / 答错重置 / 到期日 / 统计 / 备份 / 用户隔离）、
+`verify_startup.py` ALL PASS、`verify_shared_data.py` PASS。
 
 **开箱即用包验证**：`Deploy\` 独立运行测试 3/3 通过。
 
