@@ -64,6 +64,9 @@
     <Compile Include="Program.vb" />
     <Compile Include="TcpHelper.vb" />
     <Compile Include="StudyFeatures.vb" />
+    <Compile Include="Branding.vb" />
+    <Compile Include="ExamPage.vb" />
+    <Compile Include="GoalSystem.vb" />
     <Compile Include="frmLogin.Designer.vb">
       <DependentUpon>frmLogin.vb</DependentUpon>
     </Compile>

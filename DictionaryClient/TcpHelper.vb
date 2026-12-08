@@ -91,7 +91,9 @@ Namespace DictionaryClient
                                line.StartsWith("ENDLIST", StringComparison.OrdinalIgnoreCase) OrElse
                                line.StartsWith("ENDSTUDY", StringComparison.OrdinalIgnoreCase) OrElse
                                line.StartsWith("ENDSTATS", StringComparison.OrdinalIgnoreCase) OrElse
-                               line.StartsWith("ENDBACKUP", StringComparison.OrdinalIgnoreCase) Then
+                               line.StartsWith("ENDBACKUP", StringComparison.OrdinalIgnoreCase) OrElse
+                               line.StartsWith("ENDEXAM", StringComparison.OrdinalIgnoreCase) OrElse
+                               line.StartsWith("ENDDATES", StringComparison.OrdinalIgnoreCase) Then
                                 Exit While
                             End If
                             line = reader.ReadLine()

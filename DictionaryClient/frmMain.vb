@@ -62,6 +62,9 @@ Namespace DictionaryClient
 
             ApplyResponsiveLayout()
             InitStudyFeatures()
+            InitExamPage()
+            InitGoalSystem()
+            ApplyBrand()
 
             _filterTimer = New System.Windows.Forms.Timer()
             _filterTimer.Interval = 150
@@ -234,6 +237,8 @@ Namespace DictionaryClient
             pnlDict.Visible = (page = "dict")
             pnlLog.Visible = (page = "log")
             pnlAbout.Visible = (page = "about")
+            pnlExam.Visible = (page = "exam")
+            pnlGoal.Visible = (page = "goal")
             SetStudyPageVisibility(page)
 
             Select Case page
@@ -260,6 +265,12 @@ Namespace DictionaryClient
                 Case "stats"
                     lblTitle.Text = "学习统计"
                     lblSubtitle.Text = "高频词、学习量与掌握度一目了然"
+                Case "exam"
+                    lblTitle.Text = "备考词单"
+                    lblSubtitle.Text = "四六级 / 考研 / 真题例句 · 你的专属备考词库"
+                Case "goal"
+                    lblTitle.Text = "目标打卡"
+                    lblSubtitle.Text = "每日目标、连续打卡与成就徽章"
             End Select
 
             LoadStudyPage(page)
@@ -305,6 +316,7 @@ Namespace DictionaryClient
             If parts(0).StartsWith("FOUND", StringComparison.OrdinalIgnoreCase) Then
                 Dim v As EntryView = ParseEntry(parts)
                 ShowEntry(v, True)
+                ShowExamBadge(v.Word)
             ElseIf parts(0).Equals("MATCHES", StringComparison.OrdinalIgnoreCase) Then
                 ShowCandidates(lines, text)
             ElseIf parts(0).StartsWith("NOTFOUND", StringComparison.OrdinalIgnoreCase) Then

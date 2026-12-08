@@ -223,6 +223,45 @@ Namespace DictionaryServer
                         Next
                         response.Add("ENDBACKUP")
 
+                    Case "EXAMINFO"
+                        ' EXAMINFO <单词> —— 备考标签 / CEFR / 真题来源与例句。
+                        If parts.Length < 2 Then
+                            response.Add("ERR 请求格式错误")
+                        Else
+                            Dim info As ExamInfo = _store.GetExamInfo(parts(1))
+                            If info Is Nothing Then
+                                response.Add("NOEXAM")
+                            Else
+                                response.Add(String.Join(ControlChars.Tab.ToString(),
+                                    "EXAM", info.Word, info.Tags, info.Cefr,
+                                    info.Source, info.ExampleEn, info.ExampleZh))
+                            End If
+                        End If
+
+                    Case "EXAMLIST"
+                        ' EXAMLIST <类别> —— all / 四级 / 六级 / 考研 / 真题 / 核心 / 高频。
+                        Dim category As String = If(parts.Length > 1, parts(1), "all")
+                        Dim items As List(Of ExamInfo) = _store.ListExamWords(category, 500)
+                        response.Add(String.Join(ControlChars.Tab.ToString(),
+                            "EXAMLIST", category, items.Count.ToString()))
+                        For Each e As ExamInfo In items
+                            response.Add(String.Join(ControlChars.Tab.ToString(),
+                                "EXAMWORD", e.Word, e.Tags, e.Cefr))
+                        Next
+                        response.Add("ENDEXAM")
+
+                    Case "STUDYDATES"
+                        ' STUDYDATES <用户名> —— 学习打卡日期（升序去重），ENDDATES 结束。
+                        If parts.Length < 2 Then
+                            response.Add("ERR 请求格式错误")
+                        Else
+                            Dim days As List(Of String) = _store.GetStudyDates(parts(1))
+                            For Each d As String In days
+                                response.Add("DAY" & ControlChars.Tab & d)
+                            Next
+                            response.Add("ENDDATES")
+                        End If
+
                     Case "PING"
                         response.Add("OK PONG")
 

@@ -710,7 +710,7 @@ Namespace DictionaryClient
             Me.MinimumSize = New System.Drawing.Size(900, 600)
             Me.Name = "frmMain"
             Me.StartPosition = FormStartPosition.CenterScreen
-            Me.Text = "词 · 典"
+            Me.Text = "LikWord · 上岸词典"
             Me.pnlNav.ResumeLayout(False)
             Me.pnlNav.PerformLayout()
             Me.pnlBrand.ResumeLayout(False)

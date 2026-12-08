@@ -140,8 +140,10 @@ Namespace DictionaryClient
             If navStudy Is Nothing Then Return
             Dim sel As Button = If(page = "study", navStudy,
                                    If(page = "quiz", navQuiz,
-                                      If(page = "stats", navStats, Nothing)))
-            For Each b As Button In New Button() {navStudy, navQuiz, navStats}
+                                      If(page = "stats", navStats,
+                                         If(page = "exam", navExam,
+                                            If(page = "goal", navGoal, Nothing)))))
+            For Each b As Button In New Button() {navStudy, navQuiz, navStats, navExam, navGoal}
                 Dim active As Boolean = (b Is sel)
                 b.BackColor = If(active, NavInk, Color.Transparent)
                 b.ForeColor = If(active, Color.White, NavIdle)
@@ -154,6 +156,8 @@ Namespace DictionaryClient
             pnlStudy.Visible = (page = "study")
             pnlQuiz.Visible = (page = "quiz")
             pnlStats.Visible = (page = "stats")
+            pnlExam.Visible = (page = "exam")
+            pnlGoal.Visible = (page = "goal")
         End Sub
 
         ''' <summary>供 frmMain.ShowPage 调用：进入页面时加载数据并播放轻量动效。</summary>
@@ -165,6 +169,10 @@ Namespace DictionaryClient
                     ResetQuiz()
                 Case "stats"
                     LoadStats()
+                Case "exam"
+                    LoadExamList()
+                Case "goal"
+                    LoadGoal()
             End Select
             AnimatePage(page)
         End Sub
@@ -173,7 +181,9 @@ Namespace DictionaryClient
             If _pageAnim Is Nothing Then Return
             Dim target As Panel = If(page = "study", pnlStudy,
                                      If(page = "quiz", pnlQuiz,
-                                        If(page = "stats", pnlStats, Nothing)))
+                                        If(page = "stats", pnlStats,
+                                           If(page = "exam", pnlExam,
+                                              If(page = "goal", pnlGoal, Nothing)))))
             If target Is Nothing Then Return
             _animPanel = target
             _animStep = 0
@@ -211,13 +221,7 @@ Namespace DictionaryClient
         Private Sub Nav_MouseLeave(sender As Object, e As EventArgs)
             Dim b As Button = TryCast(sender, Button)
             If b Is Nothing Then Return
-            If b Is navStudy AndAlso (b.BackColor <> NavInk) Then
-                b.BackColor = Color.Transparent
-            ElseIf b Is navQuiz AndAlso (b.BackColor <> NavInk) Then
-                b.BackColor = Color.Transparent
-            ElseIf b Is navStats AndAlso (b.BackColor <> NavInk) Then
-                b.BackColor = Color.Transparent
-            End If
+            If b.BackColor <> NavInk Then b.BackColor = Color.Transparent
         End Sub
 
         Private Sub Button_MouseEnter(sender As Object, e As EventArgs)

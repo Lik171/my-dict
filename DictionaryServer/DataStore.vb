@@ -198,6 +198,24 @@ Namespace DictionaryServer
         Public Property TopWords As New List(Of LogEntry)()
     End Class
 
+    ''' <summary>备考词条：四六级/考研标签、CEFR 等级、真题来源与真题例句。</summary>
+    Public Class ExamInfo
+        Public Property Word As String = ""
+        Public Property Tags As String = ""
+        Public Property Cefr As String = ""
+        Public Property Source As String = ""
+        Public Property ExampleEn As String = ""
+        Public Property ExampleZh As String = ""
+
+        Public Function HasTag(tag As String) As Boolean
+            If String.IsNullOrEmpty(Tags) Then Return False
+            For Each t As String In Tags.Split(","c)
+                If String.Equals(t.Trim(), tag, StringComparison.OrdinalIgnoreCase) Then Return True
+            Next
+            Return False
+        End Function
+    End Class
+
     ''' <summary>反向查词命中项：词条 + 命中的语言码 + 匹配的文本。</summary>
     Public Class ReverseHit
         Public Property Entry As WordEntry = Nothing
@@ -238,6 +256,11 @@ Namespace DictionaryServer
         ' 英译汉按词头查 _publicIndex，汉译英查 _reverseIndex。
         Private _reverseIndex As Dictionary(Of String, List(Of WordEntry)) = Nothing
 
+        ' 备考索引（只读程序资源，不属于四个用户数据文件）：词 -> 四六级/考研标签与真题例句。
+        Private _examIndex As Dictionary(Of String, ExamInfo) = Nothing
+        Private _examList As List(Of ExamInfo) = Nothing
+        Private ReadOnly _examPath As String
+
         ' 历史兼容：旧数据文件首行可能有 #LANGS 声明，读取后忽略即可。
         Private _languageDecl As Dictionary(Of String, String) = Nothing
         Private _languageOrder As New List(Of String)()
@@ -260,6 +283,7 @@ Namespace DictionaryServer
             _publicPath = Path.Combine(_dataDir, "dictionary.txt")
             _personalPath = Path.Combine(_dataDir, "personal_dict.txt")
             _logsPath = Path.Combine(_dataDir, "logs.txt")
+            _examPath = Path.Combine(_dataDir, "exam_index.txt")
 
             EnsureFile(_usersPath)
             EnsureFile(_publicPath)
@@ -278,6 +302,37 @@ Namespace DictionaryServer
                     Console.WriteLine("[WARN] 构建公共词库索引失败: {0}", ex.Message)
                 End Try
             End SyncLock
+
+            LoadExamIndex()
+        End Sub
+
+        ''' <summary>载入备考索引；文件不存在时功能自动降级为空，不影响查词主流程。</summary>
+        Private Sub LoadExamIndex()
+            _examIndex = New Dictionary(Of String, ExamInfo)(StringComparer.OrdinalIgnoreCase)
+            _examList = New List(Of ExamInfo)()
+            If Not File.Exists(_examPath) Then Return
+
+            Try
+                For Each raw As String In File.ReadAllLines(_examPath, Utf8NoBom)
+                    If String.IsNullOrWhiteSpace(raw) Then Continue For
+                    Dim p As String() = raw.Split(ControlChars.Tab)
+                    If p.Length < 6 Then Continue For
+
+                    Dim e As New ExamInfo With {
+                        .Word = p(0).Trim(),
+                        .Tags = p(1).Trim(),
+                        .Cefr = p(2).Trim(),
+                        .Source = p(3).Trim(),
+                        .ExampleEn = p(4).Trim(),
+                        .ExampleZh = p(5).Trim()
+                    }
+                    If e.Word.Length = 0 Then Continue For
+                    If Not _examIndex.ContainsKey(e.Word) Then _examIndex(e.Word) = e
+                    _examList.Add(e)
+                Next
+            Catch ex As Exception
+                Console.WriteLine("[WARN] 载入备考索引失败: {0}", ex.Message)
+            End Try
         End Sub
 
         Private Sub SeedPublicDictionaryIfEmpty()
@@ -1025,6 +1080,50 @@ Namespace DictionaryServer
 
             s.TopWords = s.TopWords.OrderByDescending(Function(e) e.Count).Take(10).ToList()
             Return s
+        End Function
+
+        ' ==================== 备考与打卡模块 ====================
+
+        ''' <summary>查询某个单词的备考信息（标签 / CEFR / 真题例句）；无索引返回 Nothing。</summary>
+        Public Function GetExamInfo(word As String) As ExamInfo
+            If _examIndex Is Nothing OrElse String.IsNullOrWhiteSpace(word) Then Return Nothing
+            Dim found As ExamInfo = Nothing
+            If _examIndex.TryGetValue(word.Trim(), found) Then Return found
+            Return Nothing
+        End Function
+
+        ''' <summary>按考试类别列出备考词单。category=all 时返回全部，按文件原有词频顺序。</summary>
+        Public Function ListExamWords(category As String, maxCount As Integer) As List(Of ExamInfo)
+            Dim result As New List(Of ExamInfo)()
+            If _examList Is Nothing Then Return result
+
+            Dim cat As String = If(category, "all").Trim()
+            For Each e As ExamInfo In _examList
+                If cat <> "all" AndAlso Not e.HasTag(cat) Then Continue For
+                result.Add(e)
+                If maxCount > 0 AndAlso result.Count >= maxCount Then Exit For
+            Next
+            Return result
+        End Function
+
+        ''' <summary>返回该用户所有学习日期（升序去重），供连续打卡与学习曲线使用。</summary>
+        Public Function GetStudyDates(username As String) As List(Of String)
+            Dim days As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            SyncLock _logsLock
+                Try
+                    For Each line As String In ReadLines(_logsPath)
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 4 AndAlso
+                           String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) AndAlso
+                           parts(3).Length > 0 Then
+                            days.Add(parts(3).Trim())
+                        End If
+                    Next
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 读取学习日期失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+            Return days.OrderBy(Function(d) d, StringComparer.OrdinalIgnoreCase).ToList()
         End Function
 
         ' ==================== 日志模块 ====================

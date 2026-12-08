@@ -266,7 +266,7 @@ Namespace DictionaryClient
             Me.MinimizeBox = False
             Me.Name = "frmLogin"
             Me.StartPosition = FormStartPosition.CenterScreen
-            Me.Text = "词 · 典"
+            Me.Text = "LikWord · 上岸词典"
             Me.pnlLeft.ResumeLayout(False)
             Me.pnlLeft.PerformLayout()
             Me.pnlRight.ResumeLayout(False)
