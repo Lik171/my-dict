@@ -1,0 +1,45 @@
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.0.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "DictionaryServer", "DictionaryServer\DictionaryServer.vbproj", "{4CDBB237-6F05-4850-B792-5DE96E5AF88C}"
+EndProject
+Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "DictionaryClient", "DictionaryClient\DictionaryClient.vbproj", "{977121C6-6F56-4F96-AF82-AF11A251EEBA}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "文档", "文档", "{47510E3D-9BB6-4CD3-8F8B-F9B346C9F38E}"
+	ProjectSection(SolutionItems) = preProject
+		README.md = README.md
+		docs\开发笔记.md = docs\开发笔记.md
+		docs\协议说明.md = docs\协议说明.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "数据文件", "数据文件", "{F39C9FB4-D07D-488C-8FAC-89B6F12B1FD9}"
+	ProjectSection(SolutionItems) = preProject
+		data\users.txt = data\users.txt
+		data\dictionary.txt = data\dictionary.txt
+		data\personal_dict.txt = data\personal_dict.txt
+		data\logs.txt = data\logs.txt
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{4CDBB237-6F05-4850-B792-5DE96E5AF88C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4CDBB237-6F05-4850-B792-5DE96E5AF88C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4CDBB237-6F05-4850-B792-5DE96E5AF88C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4CDBB237-6F05-4850-B792-5DE96E5AF88C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{977121C6-6F56-4F96-AF82-AF11A251EEBA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{977121C6-6F56-4F96-AF82-AF11A251EEBA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{977121C6-6F56-4F96-AF82-AF11A251EEBA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{977121C6-6F56-4F96-AF82-AF11A251EEBA}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {4B844976-BD90-45AC-8314-B3ECE25DFDA4}
+	EndGlobalSection
+EndGlobal

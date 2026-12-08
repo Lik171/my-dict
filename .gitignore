@@ -1,0 +1,23 @@
+# Visual Studio 生成文件
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 第三方原始数据与中间产物（可由 tools/data/build_dictionary.py 重新生成）
+tools/data/ecdict.csv
+tools/data/dictionary.v1.bak
+tools/_richdata/
+tools/_testdata/
+*.bak
+
+# 系统文件
+Thumbs.db
+desktop.ini

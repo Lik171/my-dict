@@ -1,0 +1,964 @@
+﻿Imports System
+Imports System.Collections.Generic
+Imports System.IO
+Imports System.Linq
+Imports System.Text
+
+Namespace DictionaryServer
+
+    ''' <summary>
+    ''' 【词条实体】
+    '''
+    ''' 当前交付为纯英汉互译版本：界面与协议只暴露 Chinese / English 两个字段。
+    ''' 内部仍用 Meanings（语言码 -&gt; 释义文本）字典存储，原因是：
+    '''   · 历史数据文件可能存在第 7 列扩展语言包，需要能兼容读取而不解析失败；
+    '''   · 反向索引可统一遍历释义，不必为中文单独写一套分支。
+    ''' Chinese / English 是映射到 Meanings("zh") / ("en") 的兼容属性，
+    ''' 对外序列化的 FOUND / WORD 行只包含英汉字段。
+    ''' </summary>
+    Public Class WordEntry
+
+        ''' <summary>扩展语言包的分隔符：‖ (U+2016)，不会与释义正文冲突。</summary>
+        Public Const LangSep As Char = ChrW(&H2016)
+
+        Public Property Word As String = ""
+        Public Property Phonetic As String = ""
+        Public Property Meanings As Dictionary(Of String, String) =
+            New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+        Public Property Phrases As String = ""
+        Public Property Example As String = ""
+
+        ''' <summary>兼容属性：中文释义（语言码 zh）。</summary>
+        Public Property Chinese As String
+            Get
+                Dim s As String = ""
+                If Meanings.TryGetValue("zh", s) Then Return s
+                Return ""
+            End Get
+            Set(value As String)
+                Meanings("zh") = If(value, "")
+            End Set
+        End Property
+
+        ''' <summary>兼容属性：英文释义（语言码 en）。</summary>
+        Public Property English As String
+            Get
+                Dim s As String = ""
+                If Meanings.TryGetValue("en", s) Then Return s
+                Return ""
+            End Get
+            Set(value As String)
+                Meanings("en") = If(value, "")
+            End Set
+        End Property
+
+        ''' <summary>把 Meanings 编码成可放进单个 TAB 字段的字符串。</summary>
+        Public Function EncodeMeanings() As String
+            Dim sb As New StringBuilder()
+            For Each code As String In Meanings.Keys.OrderBy(Function(c) c, StringComparer.OrdinalIgnoreCase)
+                Dim text As String = If(Meanings(code), "").Trim()
+                If text.Length = 0 OrElse text = "-" Then Continue For
+                If sb.Length > 0 Then sb.Append(LangSep)
+                sb.Append(code).Append("="c).Append(text)
+            Next
+            Return sb.ToString()
+        End Function
+
+        ''' <summary>只编码 zh/en 之外的扩展语言（写入数据文件第 7 列，避免与第 3/4 列重复）。</summary>
+        Public Function EncodeExtraMeanings() As String
+            Dim sb As New StringBuilder()
+            For Each code As String In Meanings.Keys.OrderBy(Function(c) c, StringComparer.OrdinalIgnoreCase)
+                If code.Equals("zh", StringComparison.OrdinalIgnoreCase) OrElse
+                   code.Equals("en", StringComparison.OrdinalIgnoreCase) Then Continue For
+                Dim text As String = If(Meanings(code), "").Trim()
+                If text.Length = 0 OrElse text = "-" Then Continue For
+                If sb.Length > 0 Then sb.Append(LangSep)
+                sb.Append(code).Append("="c).Append(text)
+            Next
+            Return sb.ToString()
+        End Function
+
+        ''' <summary>把一段扩展语言包合并进 Meanings。</summary>
+        Public Sub MergeEncodedMeanings(encoded As String)
+            If String.IsNullOrWhiteSpace(encoded) Then Return
+            For Each seg As String In encoded.Split(LangSep)
+                Dim i As Integer = seg.IndexOf("="c)
+                If i <= 0 Then Continue For
+                Dim code As String = seg.Substring(0, i).Trim()
+                Dim text As String = seg.Substring(i + 1).Trim()
+                If code.Length > 0 AndAlso text.Length > 0 AndAlso text <> "-" Then
+                    Meanings(code) = text
+                End If
+            Next
+        End Sub
+
+        ''' <summary>
+        ''' 解析一行 TAB 记录。兼容三种历史格式：
+        '''   2 列        ：单词 / 释义（视作 zh）
+        '''   6 列（v1）  ：单词 / 音标 / zh / en / 搭配 / 例句
+        '''   7 列（v2）  ：以上 + 扩展语言包
+        ''' </summary>
+        Public Shared Function Parse(line As String) As WordEntry
+            Dim parts As String() = line.Split(ControlChars.Tab)
+            Dim e As New WordEntry()
+            If parts.Length > 0 Then e.Word = parts(0)
+
+            If parts.Length = 2 Then
+                e.Chinese = parts(1)
+            ElseIf parts.Length >= 3 Then
+                e.Phonetic = parts(1)
+                e.Chinese = parts(2)
+                If parts.Length > 3 Then e.English = parts(3)
+                If parts.Length > 4 Then e.Phrases = parts(4)
+                If parts.Length > 5 Then e.Example = parts(5)
+                If parts.Length > 6 Then e.MergeEncodedMeanings(parts(6))
+            End If
+            Return e
+        End Function
+
+        ''' <summary>序列化为 7 列 TAB 记录（无扩展语言时第 7 列为空，仍兼容 v1）。</summary>
+        Public Function ToLine() As String
+            Return String.Join(ControlChars.Tab.ToString(),
+                Word, Phonetic, Chinese, English, Phrases, Example, EncodeExtraMeanings())
+        End Function
+
+        ''' <summary>取第一条非空释义，用作日志/候选列表里的「释义速览」。</summary>
+        Public Function Brief(Optional maxLen As Integer = 80) As String
+            For Each code As String In New String() {"zh", "en"}
+                Dim s As String = ""
+                If Meanings.TryGetValue(code, s) AndAlso Not String.IsNullOrWhiteSpace(s) AndAlso s <> "-" Then
+                    s = s.Replace(" / ", "；").Trim()
+                    If s.Length > maxLen Then s = s.Substring(0, maxLen) & "…"
+                    Return s
+                End If
+            Next
+            For Each kv As KeyValuePair(Of String, String) In Meanings
+                If Not String.IsNullOrWhiteSpace(kv.Value) AndAlso kv.Value <> "-" Then
+                    Dim s As String = kv.Value.Replace(" / ", "；").Trim()
+                    If s.Length > maxLen Then s = s.Substring(0, maxLen) & "…"
+                    Return s
+                End If
+            Next
+            Return ""
+        End Function
+    End Class
+
+    ''' <summary>查词结果实体：是否找到、词条详情、来源（public / personal）。</summary>
+    Public Class QueryResult
+        Public Property Found As Boolean = False
+        Public Property Entry As WordEntry = Nothing
+        Public Property Source As String = ""
+
+        ' 兼容旧代码对 Definition 的读取（返回中文释义）。
+        Public Property Definition As String
+            Get
+                Return If(Entry IsNot Nothing, Entry.Chinese, "")
+            End Get
+            Set(value As String)
+                If Entry Is Nothing Then Entry = New WordEntry()
+                Entry.Chinese = value
+            End Set
+        End Property
+    End Class
+
+    ''' <summary>词条/日志实体：兼顾词库条目（单词+释义）与日志记录（次数+日期）。</summary>
+    Public Class LogEntry
+        Public Property Word As String = ""
+        Public Property Definition As String = ""
+        Public Property Phonetic As String = ""
+        Public Property Count As Integer = 0
+        Public Property LastDate As String = ""
+    End Class
+
+    ''' <summary>反向查词命中项：词条 + 命中的语言码 + 匹配的文本。</summary>
+    Public Class ReverseHit
+        Public Property Entry As WordEntry = Nothing
+        Public Property Lang As String = ""
+        Public Property Matched As String = ""
+    End Class
+
+    ''' <summary>
+    ''' 数据存储层：四个制表符分隔的纯文本文件是系统唯一的物理数据模型。
+    ''' 每个文件使用独立的 SyncLock 对象，保证多线程并发读写时的数据一致性。
+    ''' </summary>
+    Public Class DataStore
+
+        Private ReadOnly _dataDir As String
+        Private ReadOnly _usersPath As String
+        Private ReadOnly _publicPath As String
+        Private ReadOnly _personalPath As String
+        Private ReadOnly _logsPath As String
+
+        ' 每个文件一把锁，减小锁粒度，提高并发性能。
+        Private ReadOnly _usersLock As New Object()
+        Private ReadOnly _publicLock As New Object()
+        Private ReadOnly _personalLock As New Object()
+        Private ReadOnly _logsLock As New Object()
+
+        ' 统一使用不带 BOM 的 UTF-8，避免首行出现 invisible 字符影响解析。
+        Private Shared ReadOnly Utf8NoBom As New UTF8Encoding(False)
+
+        ' 公共词库是全局只读数据：启动时一次性载入内存索引，避免每次查词
+        ' 都重新读取 4MB 文本文件并做 O(n) 线性扫描。
+        ' _publicStamp 记录索引构建时的文件时间戳；外部修改了 dictionary.txt
+        ' 会自动触发重建，保证内存中数据与磁盘文件一致。
+        Private _publicIndex As Dictionary(Of String, WordEntry) = Nothing
+        Private _publicSorted As List(Of WordEntry) = Nothing
+        Private _publicStamp As DateTime = DateTime.MinValue
+
+        ' 汉译英反向索引：归一化后的中文释义片段 -> 命中的词条列表。
+        ' 英译汉按词头查 _publicIndex，汉译英查 _reverseIndex。
+        Private _reverseIndex As Dictionary(Of String, List(Of WordEntry)) = Nothing
+
+        ' 历史兼容：旧数据文件首行可能有 #LANGS 声明，读取后忽略即可。
+        Private _languageDecl As Dictionary(Of String, String) = Nothing
+        Private _languageOrder As New List(Of String)()
+
+        ''' <summary>数据目录（只读），供社区更新器等组件定位 version.txt / dictionary.txt。</summary>
+        Public ReadOnly Property DataDirectory As String
+            Get
+                Return _dataDir
+            End Get
+        End Property
+
+        ''' <summary>
+        ''' 构造函数：接收数据目录，并确保四个数据文件存在（不存在则创建空文件）。
+        ''' </summary>
+        Public Sub New(dataDirectory As String)
+            _dataDir = dataDirectory
+            Directory.CreateDirectory(_dataDir)
+
+            _usersPath = Path.Combine(_dataDir, "users.txt")
+            _publicPath = Path.Combine(_dataDir, "dictionary.txt")
+            _personalPath = Path.Combine(_dataDir, "personal_dict.txt")
+            _logsPath = Path.Combine(_dataDir, "logs.txt")
+
+            EnsureFile(_usersPath)
+            EnsureFile(_publicPath)
+            EnsureFile(_personalPath)
+            EnsureFile(_logsPath)
+
+            ' 零配置可演示：公共词库为空时自动写入内置示例词条，
+            ' 用户无需手动复制任何文件即可完成查词/录入/日志全流程演示。
+            SeedPublicDictionaryIfEmpty()
+
+            ' 预热内存索引：首次查词无需再等待 4MB 文件载入。
+            SyncLock _publicLock
+                Try
+                    EnsurePublicIndex()
+                Catch ex As Exception
+                    Console.WriteLine("[WARN] 构建公共词库索引失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+        End Sub
+
+        Private Sub SeedPublicDictionaryIfEmpty()
+            Try
+                If File.ReadAllLines(_publicPath, Utf8NoBom).Length > 0 Then
+                    Return
+                End If
+
+                ' 内置示例词条固定为英汉 6 列，零配置即可演示全流程。
+                Dim sep As String = ControlChars.Tab
+                Dim seed As String() = New String() {
+                    "apple" & sep & "ˈæpl" & sep & "n. 苹果" & sep &
+                        "n. a round fruit with crisp flesh" & sep & "-" & sep & "-",
+                    "book" & ControlChars.Tab & "书；书籍；预订",
+                    "computer" & ControlChars.Tab & "计算机；电脑",
+                    "dictionary" & ControlChars.Tab & "词典；字典",
+                    "hello" & ControlChars.Tab & "你好；用于打招呼",
+                    "world" & ControlChars.Tab & "世界；地球；领域",
+                    "love" & ControlChars.Tab & "爱；喜爱；热爱",
+                    "friend" & ControlChars.Tab & "朋友；友人",
+                    "teacher" & ControlChars.Tab & "教师；老师",
+                    "student" & ControlChars.Tab & "学生；学习者",
+                    "water" & ControlChars.Tab & "水；浇水",
+                    "fire" & ControlChars.Tab & "火；火灾；射击",
+                    "happy" & ControlChars.Tab & "快乐的；幸福的",
+                    "sad" & ControlChars.Tab & "悲伤的；难过的",
+                    "quick" & ControlChars.Tab & "快速的；迅速的",
+                    "slow" & ControlChars.Tab & "慢的；缓慢的",
+                    "big" & ControlChars.Tab & "大的；巨大的",
+                    "small" & ControlChars.Tab & "小的；细微的",
+                    "beautiful" & ControlChars.Tab & "美丽的；漂亮的",
+                    "important" & ControlChars.Tab & "重要的；重大的",
+                    "learn" & ControlChars.Tab & "学习；得知",
+                    "read" & ControlChars.Tab & "阅读；读书",
+                    "write" & ControlChars.Tab & "写；写作；写信",
+                    "speak" & ControlChars.Tab & "说；讲话；发言",
+                    "listen" & ControlChars.Tab & "听；倾听",
+                    "word" & ControlChars.Tab & "单词；词；话语",
+                    "meaning" & ControlChars.Tab & "意义；含义；意思",
+                    "sentence" & ControlChars.Tab & "句子；判决",
+                    "language" & ControlChars.Tab & "语言；言语",
+                    "memory" & ControlChars.Tab & "记忆；存储器",
+                    "algorithm" & ControlChars.Tab & "算法；运算法则",
+                    "network" & ControlChars.Tab & "网络；联网",
+                    "server" & ControlChars.Tab & "服务器；服务端",
+                    "client" & ControlChars.Tab & "客户端；客户"
+                }
+
+                WriteLines(_publicPath, seed)
+                Console.WriteLine("[INFO] 公共词库为空，已自动写入 {0} 条内置示例词条。", seed.Length)
+            Catch ex As Exception
+                Console.WriteLine("[WARN] 初始化公共词库失败: {0}", ex.Message)
+            End Try
+        End Sub
+
+        Private Shared Sub EnsureFile(path As String)
+            Try
+                If Not File.Exists(path) Then
+                    File.WriteAllText(path, "", Utf8NoBom)
+                End If
+            Catch ex As Exception
+                Console.WriteLine("[WARN] 无法创建数据文件 {0}: {1}", path, ex.Message)
+            End Try
+        End Sub
+
+        ' ==================== 用户模块 ====================
+
+        ''' <summary>
+        ''' 用户注册：检查用户名唯一性，通过后才写入加盐哈希密码。
+        ''' 返回协议字符串：OK ... / ERR ...
+        ''' </summary>
+        Public Function Register(username As String, password As String) As String
+            If String.IsNullOrWhiteSpace(username) OrElse String.IsNullOrWhiteSpace(password) Then
+                Return "ERR 用户名或密码不能为空"
+            End If
+
+            SyncLock _usersLock
+                Try
+                    Dim lines As List(Of String) = ReadLines(_usersPath)
+                    For Each line As String In lines
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 1 AndAlso String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) Then
+                            Return "ERR 用户名已存在"
+                        End If
+                    Next
+
+                    Dim salt As String = SecurityHelper.GenerateSalt()
+                    Dim hash As String = SecurityHelper.ComputeHash(password, salt)
+                    Dim record As String = String.Join(ControlChars.Tab.ToString(), username, salt, hash)
+
+                    Using sw As New StreamWriter(_usersPath, True, Utf8NoBom)
+                        sw.WriteLine(record)
+                    End Using
+                    Return "OK 注册成功，欢迎 " & username
+                Catch ex As Exception
+                    Return "ERR 注册失败：" & ex.Message
+                End Try
+            End SyncLock
+        End Function
+
+        ''' <summary>
+        ''' 判断用户名是否已注册。登录时用它区分「未注册」与「密码错误」。
+        ''' </summary>
+        Public Function UserExists(username As String) As Boolean
+            If String.IsNullOrWhiteSpace(username) Then Return False
+            SyncLock _usersLock
+                Try
+                    For Each line As String In ReadLines(_usersPath)
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 1 AndAlso
+                           String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) Then
+                            Return True
+                        End If
+                    Next
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 检查用户名失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+            Return False
+        End Function
+
+        ''' <summary>
+        ''' 用户登录：按用户名查找记录，用保存的 salt 重新计算哈希并比对。
+        ''' </summary>
+        Public Function Login(username As String, password As String) As Boolean
+            If String.IsNullOrWhiteSpace(username) OrElse String.IsNullOrWhiteSpace(password) Then
+                Return False
+            End If
+
+            SyncLock _usersLock
+                Try
+                    For Each line As String In ReadLines(_usersPath)
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 3 AndAlso String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) Then
+                            Return SecurityHelper.Verify(password, parts(1), parts(2))
+                        End If
+                    Next
+                    Return False
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 登录读取用户文件失败: {0}", ex.Message)
+                    Return False
+                End Try
+            End SyncLock
+        End Function
+
+        ''' <summary>
+        ''' 确保公共词库内存索引有效（调用方必须已持有 _publicLock）。
+        ''' 仅在文件时间戳变化时重建；重建一次约几十毫秒，之后所有查词都是 O(1)。
+        ''' </summary>
+        Private Sub EnsurePublicIndex()
+            Dim stamp As DateTime = DateTime.MinValue
+            Try
+                stamp = File.GetLastWriteTimeUtc(_publicPath)
+            Catch ex As Exception
+                ' 文件被占用等异常时沿用旧值，不影响已有索引。
+            End Try
+
+            If _publicIndex IsNot Nothing AndAlso stamp = _publicStamp Then Return
+
+            Dim idx As New Dictionary(Of String, WordEntry)(StringComparer.OrdinalIgnoreCase)
+            Dim sorted As New List(Of WordEntry)()
+            Dim reverse As New Dictionary(Of String, List(Of WordEntry))(StringComparer.OrdinalIgnoreCase)
+            Dim decl As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+            Dim order As New List(Of String)()
+
+            For Each line As String In ReadLines(_publicPath)
+                ' 首行的 #LANGS 声明是元数据，不是词条，跳过并解析。
+                If line.StartsWith("#LANGS", StringComparison.OrdinalIgnoreCase) Then
+                    ParseLanguageDeclaration(line, decl, order)
+                    Continue For
+                End If
+                If line.StartsWith("#") OrElse Not line.Contains(ControlChars.Tab) Then Continue For
+
+                Dim e As WordEntry = WordEntry.Parse(line)
+                If String.IsNullOrWhiteSpace(e.Word) Then Continue For
+                idx(e.Word) = e
+                sorted.Add(e)
+                AddToReverseIndex(reverse, e)
+            Next
+
+            sorted.Sort(Function(a As WordEntry, b As WordEntry) _
+                StringComparer.OrdinalIgnoreCase.Compare(a.Word, b.Word))
+
+            If decl.Count = 0 Then
+                ' 没有声明行时给一个合理默认值，保证旧版词库照样工作。
+                decl("zh") = "简体中文"
+                decl("en") = "English"
+                order.Add("zh")
+                order.Add("en")
+            End If
+
+            _publicIndex = idx
+            _publicSorted = sorted
+            _reverseIndex = reverse
+            _languageDecl = decl
+            _languageOrder = order
+            _publicStamp = stamp
+            Console.WriteLine("[INFO] 公共词库索引已载入：{0} 条词条，{1} 个释义索引键（查询 O(1)）。",
+                              sorted.Count, reverse.Count)
+            Console.WriteLine("[INFO] 已启用语言：{0} —— 语言清单由数据文件决定，加语种无需改代码。",
+                              String.Join(", ", order.ToArray()))
+        End Sub
+
+        ''' <summary>
+        ''' 解析首行语言声明：#LANGS &lt;TAB&gt; zh=简体中文 &lt;TAB&gt; en=English &lt;TAB&gt; ja=日本語
+        ''' 这是唯一需要「告诉系统有哪些语言」的地方，而且它本身就是数据文件的一行。
+        ''' </summary>
+        Private Shared Sub ParseLanguageDeclaration(line As String,
+                                                    decl As Dictionary(Of String, String),
+                                                    order As List(Of String))
+            Dim parts As String() = line.Split(ControlChars.Tab)
+            For i As Integer = 1 To parts.Length - 1
+                Dim seg As String = parts(i).Trim()
+                Dim eq As Integer = seg.IndexOf("="c)
+                If eq <= 0 Then Continue For
+                Dim code As String = seg.Substring(0, eq).Trim()
+                Dim name As String = seg.Substring(eq + 1).Trim()
+                If code.Length = 0 OrElse decl.ContainsKey(code) Then Continue For
+                decl(code) = If(name.Length > 0, name, code)
+                order.Add(code)
+            Next
+        End Sub
+
+        ''' <summary>把一个词条的所有语言释义切成片段，登记到反向索引。</summary>
+        Private Shared Sub AddToReverseIndex(reverse As Dictionary(Of String, List(Of WordEntry)),
+                                             e As WordEntry)
+            Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            For Each kv As KeyValuePair(Of String, String) In e.Meanings
+                Dim text As String = If(kv.Value, "")
+                If String.IsNullOrWhiteSpace(text) OrElse text = "-" Then Continue For
+
+                For Each frag As String In SplitMeaning(text)
+                    Dim key As String = NormalizeMeaning(frag)
+                    If key.Length = 0 OrElse key.Length > 40 Then Continue For
+                    If Not seen.Add(key) Then Continue For
+
+                    Dim list As List(Of WordEntry) = Nothing
+                    If Not reverse.TryGetValue(key, list) Then
+                        list = New List(Of WordEntry)()
+                        reverse(key) = list
+                    End If
+                    ' 常见释义（如「的」「人」）可能关联上千词，限制单键容量避免内存膨胀。
+                    If list.Count < 40 Then list.Add(e)
+                Next
+            Next
+        End Sub
+
+        ''' <summary>按中英文常见义项分隔符切分释义。</summary>
+        Private Shared Function SplitMeaning(text As String) As String()
+            Dim sb As New StringBuilder()
+            For Each ch As Char In text
+                If ",，;；/、|()（）[]【】<>《》:：".IndexOf(ch) >= 0 Then
+                    sb.Append("|"c)
+                Else
+                    sb.Append(ch)
+                End If
+            Next
+            Return sb.ToString().Split("|"c)
+        End Function
+
+        ''' <summary>
+        ''' 归一化查询串/释义片段：去空白、转小写、剥离「n. / vt. / [医]」等前缀。
+        ''' 这样用户输入「苹果」能匹配到 "n. 苹果, 家伙" 里的义项。
+        ''' </summary>
+        Private Shared Function NormalizeMeaning(s As String) As String
+            If s Is Nothing Then Return ""
+            Dim t As String = s.Trim().ToLowerInvariant()
+
+            If t.StartsWith("[") Then
+                Dim close As Integer = t.IndexOf("]"c)
+                If close > 0 AndAlso close <= 8 Then t = t.Substring(close + 1).TrimStart()
+            End If
+
+            Dim dot As Integer = t.IndexOf("."c)
+            If dot > 0 AndAlso dot <= 5 Then
+                Dim prefixOk As Boolean = True
+                For i As Integer = 0 To dot - 1
+                    If Not Char.IsLetter(t(i)) Then
+                        prefixOk = False
+                        Exit For
+                    End If
+                Next
+                If prefixOk Then t = t.Substring(dot + 1).TrimStart()
+            End If
+
+            Return t.Trim(" .，,；;：:·-".ToCharArray())
+        End Function
+
+        ''' <summary>内置语言显示名回退表：声明行未给出的语言也能正常显示。</summary>
+        Private Shared ReadOnly DefaultLangNames As Dictionary(Of String, String) =
+            New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
+                {"zh", "简体中文"}, {"en", "English"}, {"ja", "日本語"},
+                {"fr", "Français"}, {"de", "Deutsch"}, {"es", "Español"},
+                {"ko", "한국어"}, {"ru", "Русский"}, {"it", "Italiano"},
+                {"pt", "Português"}, {"ar", "العربية"}
+            }
+
+        ''' <summary>
+        ''' 历史兼容方法：返回词库中出现的语言清单。
+        ''' 当前纯英汉版本协议不再调用它，保留仅为兼容旧格式数据的读取逻辑。
+        ''' </summary>
+        Public Function GetLanguages() As List(Of String())
+            SyncLock _publicLock
+                EnsurePublicIndex()
+                Dim result As New List(Of String())()
+                Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+
+                For Each code As String In _languageOrder
+                    Dim name As String = ""
+                    If _languageDecl.TryGetValue(code, name) Then
+                        result.Add(New String() {code, name})
+                        seen.Add(code)
+                    End If
+                Next
+
+                ' 自动发现：数据里有、声明里没写的语言，照样能被查到和显示。
+                If _publicSorted IsNot Nothing Then
+                    For Each e As WordEntry In _publicSorted
+                        For Each code As String In e.Meanings.Keys
+                            If seen.Contains(code) Then Continue For
+                            Dim name As String = ""
+                            If Not _languageDecl.TryGetValue(code, name) Then
+                                If Not DefaultLangNames.TryGetValue(code, name) Then name = code
+                            End If
+                            If String.IsNullOrWhiteSpace(name) Then name = code
+                            seen.Add(code)
+                            result.Add(New String() {code, name})
+                        Next
+                    Next
+                End If
+
+                If result.Count = 0 Then result.Add(New String() {"zh", "简体中文"})
+                Return result
+            End SyncLock
+        End Function
+
+        ''' <summary>
+        ''' 反向查词（汉译英 / 任意语言互查）。
+        ''' 先查归一化释义片段的 O(1) 索引，再用子串扫描兜底（支持「苹」「计算」等部分输入）。
+        ''' </summary>
+        Public Function ReverseLookup(text As String, Optional maxResults As Integer = 20) As List(Of ReverseHit)
+            Dim hits As New List(Of ReverseHit)()
+            Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            Dim key As String = NormalizeMeaning(text)
+            If key.Length = 0 Then Return hits
+
+            SyncLock _publicLock
+                EnsurePublicIndex()
+
+                ' 第一优先级：精确义项命中
+                Dim exact As List(Of WordEntry) = Nothing
+                If _reverseIndex IsNot Nothing AndAlso _reverseIndex.TryGetValue(key, exact) Then
+                    For Each e As WordEntry In exact
+                        If seen.Add(e.Word) Then
+                            hits.Add(New ReverseHit With {.Entry = e, .Lang = "", .Matched = key})
+                        End If
+                        If hits.Count >= maxResults Then Exit For
+                    Next
+                End If
+
+                ' 第二优先级：子串匹配（部分输入、短语）
+                If hits.Count < maxResults AndAlso _publicSorted IsNot Nothing Then
+                    For Each e As WordEntry In _publicSorted
+                        If seen.Contains(e.Word) Then Continue For
+                        Dim matchedLang As String = ""
+                        For Each kv As KeyValuePair(Of String, String) In e.Meanings
+                            If Not String.IsNullOrWhiteSpace(kv.Value) AndAlso
+                               kv.Value.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0 Then
+                                matchedLang = kv.Key
+                                Exit For
+                            End If
+                        Next
+                        If matchedLang.Length = 0 Then Continue For
+                        seen.Add(e.Word)
+                        hits.Add(New ReverseHit With {.Entry = e, .Lang = matchedLang, .Matched = key})
+                        If hits.Count >= maxResults Then Exit For
+                    Next
+                End If
+            End SyncLock
+
+            Return hits
+        End Function
+
+        ' ==================== 查词模块 ====================
+
+        ''' <summary>
+        ''' 核心查词：先查公共基础词库（只读），再查该用户的个人词库。
+        ''' 个人词库按“用户标签”隔离，不会返回其他用户的词条。
+        ''' </summary>
+        Public Function Query(username As String, word As String) As QueryResult
+            Dim result As New QueryResult()
+
+            ' 第一步：检索公共词库内存索引（所有用户共享，只读，O(1)）。
+            SyncLock _publicLock
+                Try
+                    EnsurePublicIndex()
+                    Dim e As WordEntry = Nothing
+                    If _publicIndex IsNot Nothing AndAlso _publicIndex.TryGetValue(word, e) Then
+                        result.Found = True
+                        result.Entry = e
+                        result.Source = "public"
+                        Return result
+                    End If
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 查询公共词库失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+
+            ' 第二步：检索该用户的个人词库（带用户标签，互不干扰）。
+            SyncLock _personalLock
+                Try
+                    For Each line As String In ReadLines(_personalPath)
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 3 AndAlso
+                           String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) AndAlso
+                           String.Equals(parts(1), word, StringComparison.OrdinalIgnoreCase) Then
+                            ' 个人词库格式：用户<TAB>单词<TAB>音标<TAB>中文<TAB>英文<TAB>搭配<TAB>例句
+                            result.Found = True
+                            result.Entry = New WordEntry()
+                            result.Entry.Word = word
+                            If parts.Length > 2 Then result.Entry.Phonetic = parts(2)
+                            If parts.Length > 3 Then result.Entry.Chinese = parts(3)
+                            If parts.Length > 4 Then result.Entry.English = parts(4)
+                            If parts.Length > 5 Then result.Entry.Phrases = parts(5)
+                            If parts.Length > 6 Then result.Entry.Example = parts(6)
+                            ' 历史兼容：旧版个人词库第 8 列可能是扩展语言包，读入但不对外展示
+                            If parts.Length > 7 Then result.Entry.MergeEncodedMeanings(parts(7))
+                            ' 兼容旧版 3 列格式：用户<TAB>单词<TAB>释义
+                            If parts.Length = 3 Then result.Entry.Chinese = parts(2)
+                            result.Source = "personal"
+                            Return result
+                        End If
+                    Next
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 查询个人词库失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+
+            Return result
+        End Function
+
+        ''' <summary>
+        ''' 添加生词：只写入 personal_dict.txt，并带上用户名标签。
+        ''' 绝不写入 dictionary.txt，从而保证公共词库不被污染。
+        ''' 若该用户已存在同名词条，则更新释义，避免重复。
+        ''' </summary>
+        Public Function AddPersonalWord(username As String, word As String, definition As String) As String
+            Return AddPersonalWord(username, word, definition, "", "", "", "")
+        End Function
+
+        ''' <summary>
+        ''' 添加富信息生词：只写入 personal_dict.txt，格式为
+        ''' 用户 + TAB + 单词 + 音标 + 中文 + 英文 + 搭配 + 例句。
+        ''' 绝不写入 dictionary.txt，公共词库永不被污染。
+        ''' </summary>
+        Public Function AddPersonalWord(username As String, word As String, chinese As String,
+                                        phonetic As String, english As String,
+                                        phrases As String, example As String,
+                                        Optional extraMeanings As String = "") As String
+            If String.IsNullOrWhiteSpace(word) OrElse String.IsNullOrWhiteSpace(chinese) Then
+                Return "ERR 单词和中文释义不能为空"
+            End If
+
+            ' 固定 7 列：用户名 + 单词 / 音标 / 中文 / 英文 / 搭配 / 例句。
+            ' extraMeanings 参数仅为兼容旧调用保留，不再写入文件。
+            Dim record As String = String.Join(ControlChars.Tab.ToString(),
+                username, word, phonetic, chinese, english, phrases, example)
+
+            SyncLock _personalLock
+                Try
+                    Dim lines As List(Of String) = ReadLines(_personalPath)
+                    Dim updated As Boolean = False
+
+                    For i As Integer = 0 To lines.Count - 1
+                        Dim parts As String() = lines(i).Split(ControlChars.Tab)
+                        If parts.Length >= 2 AndAlso
+                           String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) AndAlso
+                           String.Equals(parts(1), word, StringComparison.OrdinalIgnoreCase) Then
+                            lines(i) = record
+                            updated = True
+                            Exit For
+                        End If
+                    Next
+
+                    If Not updated Then
+                        lines.Add(record)
+                    End If
+
+                    WriteLines(_personalPath, lines)
+                    Return "OK 已添加到 " & username & " 的个人词库：" & word
+                Catch ex As Exception
+                    Return "ERR 添加失败：" & ex.Message
+                End Try
+            End SyncLock
+        End Function
+
+        ''' <summary>
+        ''' 列出公共词库全部词条（按单词字母序），供客户端词库浏览器展示。
+        ''' 返回 List(Of WordEntry)，每个元素为 单词 + 释义。
+        ''' </summary>
+        Public Function ListPublicWords() As List(Of WordEntry)
+            ' 公共词库只读且已在内存中排好序，直接返回副本，
+            ' 不再重复读 4MB 文件 + LINQ 排序。
+            SyncLock _publicLock
+                Try
+                    EnsurePublicIndex()
+                    If _publicSorted IsNot Nothing Then
+                        Return New List(Of WordEntry)(_publicSorted)
+                    End If
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 列出公共词库失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+
+            Return New List(Of WordEntry)()
+        End Function
+
+        ''' <summary>
+        ''' 列出指定用户的全部个人词条（按单词字母序），严格按用户标签过滤。
+        ''' </summary>
+        Public Function ListPersonalWords(username As String) As List(Of WordEntry)
+            Dim result As New List(Of WordEntry)()
+
+            SyncLock _personalLock
+                Try
+                    For Each line As String In ReadLines(_personalPath)
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 2 AndAlso String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) Then
+                            Dim e As New WordEntry()
+                            e.Word = parts(1)
+                            ' 新格式：用户<TAB>单词<TAB>音标<TAB>中文<TAB>英文<TAB>搭配<TAB>例句
+                            If parts.Length >= 7 Then
+                                e.Phonetic = parts(2)
+                                e.Chinese = parts(3)
+                                e.English = parts(4)
+                                e.Phrases = parts(5)
+                                e.Example = parts(6)
+                                If parts.Length > 7 Then e.MergeEncodedMeanings(parts(7))
+                            Else
+                                ' 兼容旧格式：用户<TAB>单词<TAB>释义
+                                e.Chinese = If(parts.Length > 2, parts(2), "")
+                            End If
+                            result.Add(e)
+                        End If
+                    Next
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 列出个人词库失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+
+            Return result.OrderBy(Function(e) e.Word, StringComparer.OrdinalIgnoreCase).ToList()
+        End Function
+
+        ' ==================== 日志模块 ====================
+
+        ''' <summary>
+        ''' 更新查询日志：无论查词成功与否都调用。
+        ''' 同一用户同一单词：次数 +1，最后查询日期更新为今天；否则新增一条记录。
+        ''' </summary>
+        Public Sub UpdateLog(username As String, word As String)
+            SyncLock _logsLock
+                Try
+                    Dim lines As List(Of String) = ReadLines(_logsPath)
+                    Dim today As String = DateTime.Now.ToString("yyyy-MM-dd")
+                    Dim found As Boolean = False
+
+                    For i As Integer = 0 To lines.Count - 1
+                        Dim parts As String() = lines(i).Split(ControlChars.Tab)
+                        If parts.Length >= 4 AndAlso
+                           String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) AndAlso
+                           String.Equals(parts(1), word, StringComparison.OrdinalIgnoreCase) Then
+                            Dim count As Integer = 1
+                            Integer.TryParse(parts(2), count)
+                            lines(i) = String.Join(ControlChars.Tab.ToString(), username, parts(1), (count + 1).ToString(), today)
+                            found = True
+                            Exit For
+                        End If
+                    Next
+
+                    If Not found Then
+                        lines.Add(String.Join(ControlChars.Tab.ToString(), username, word, "1", today))
+                    End If
+
+                    WriteLines(_logsPath, lines)
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 更新日志失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+        End Sub
+
+        ''' <summary>
+        ''' 拉取指定用户的查询日志，按查询次数降序排列，帮助定位高频薄弱词汇。
+        ''' </summary>
+        Public Function GetLogs(username As String) As List(Of LogEntry)
+            Dim result As New List(Of LogEntry)()
+
+            SyncLock _logsLock
+                Try
+                    For Each line As String In ReadLines(_logsPath)
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 4 AndAlso String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) Then
+                            Dim count As Integer = 0
+                            Integer.TryParse(parts(2), count)
+                            result.Add(New LogEntry With {
+                                .Word = parts(1),
+                                .Count = count,
+                                .LastDate = parts(3)
+                            })
+                        End If
+                    Next
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 读取日志失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+
+            ' 在 _logsLock 释放后再查公共索引，避免锁嵌套；
+            ' 让 ENTRY 行直接带上音标与释义速览，客户端日志页无需二次请求。
+            For Each le As LogEntry In result
+                PopulateLogBrief(le, username)
+            Next
+
+            Return result.OrderByDescending(Function(e) e.Count).ToList()
+        End Function
+
+        ''' <summary>
+        ''' 为一条日志记录补齐音标与释义速览。
+        ''' 英文查询走词头 O(1) 索引；中文查询（汉译英）走反向索引，
+        ''' 速览里标出「→ 命中词」，让日志同样能回看汉译英结果。
+        ''' </summary>
+        Private Sub PopulateLogBrief(le As LogEntry, username As String)
+            Dim entry As WordEntry = Nothing
+            SyncLock _publicLock
+                Try
+                    EnsurePublicIndex()
+                    If _publicIndex IsNot Nothing AndAlso _publicIndex.TryGetValue(le.Word, entry) Then
+                        le.Phonetic = If(entry.Phonetic = "-", "", entry.Phonetic)
+                        le.Definition = entry.Brief(70)
+                    End If
+                Catch ex As Exception
+                    ' 速览是增强信息，失败不影响日志主流程。
+                End Try
+            End SyncLock
+
+            If entry IsNot Nothing Then Return
+
+            ' 个人词条优先于公共库的模糊反查，避免 doglike 被误配到 baboon。
+            If Not String.IsNullOrWhiteSpace(username) Then
+                SyncLock _personalLock
+                    Try
+                        For Each line As String In ReadLines(_personalPath)
+                            Dim parts As String() = line.Split(ControlChars.Tab)
+                            If parts.Length >= 3 AndAlso
+                               String.Equals(parts(0), username, StringComparison.OrdinalIgnoreCase) AndAlso
+                               String.Equals(parts(1), le.Word, StringComparison.OrdinalIgnoreCase) Then
+                                entry = New WordEntry()
+                                entry.Word = le.Word
+                                If parts.Length > 2 Then entry.Phonetic = parts(2)
+                                If parts.Length > 3 Then entry.Chinese = parts(3)
+                                If parts.Length > 4 Then entry.English = parts(4)
+                                If parts.Length > 5 Then entry.Phrases = parts(5)
+                                If parts.Length > 6 Then entry.Example = parts(6)
+                                If parts.Length = 3 Then entry.Chinese = parts(2)
+                                Exit For
+                            End If
+                        Next
+                        If entry IsNot Nothing Then
+                            le.Phonetic = If(entry.Phonetic = "-", "", entry.Phonetic)
+                            le.Definition = "[我的] " & entry.Brief(70)
+                        End If
+                    Catch ex As Exception
+                        ' 同上，速览失败不影响主流程。
+                    End Try
+                End SyncLock
+            End If
+            If entry IsNot Nothing Then Return
+
+            Try
+                Dim hits As List(Of ReverseHit) = ReverseLookup(le.Word, 20)
+                If hits.Count > 0 Then
+                    Dim first As WordEntry = hits(0).Entry
+                    le.Phonetic = If(first.Phonetic = "-", "", first.Phonetic)
+                    Dim suffix As String = If(hits.Count > 1, " 等 " & hits.Count.ToString() & " 词", "")
+                    le.Definition = "→ " & first.Word & suffix & "  " & first.Brief(55)
+                End If
+            Catch ex As Exception
+                ' 汉译英速览同样属于增强信息，失败不影响日志主流程。
+            End Try
+        End Sub
+
+        ' ==================== 文件读写辅助 ====================
+
+        Private Shared Function ReadLines(path As String) As List(Of String)
+            Dim list As New List(Of String)()
+            If Not File.Exists(path) Then
+                Return list
+            End If
+
+            For Each raw As String In File.ReadAllLines(path, Utf8NoBom)
+                If Not String.IsNullOrWhiteSpace(raw) Then
+                    list.Add(raw)
+                End If
+            Next
+            Return list
+        End Function
+
+        Private Shared Sub WriteLines(path As String, lines As IEnumerable(Of String))
+            File.WriteAllLines(path, lines, Utf8NoBom)
+        End Sub
+
+    End Class
+
+End Namespace
