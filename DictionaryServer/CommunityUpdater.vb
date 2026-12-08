@@ -20,8 +20,8 @@ Namespace DictionaryServer
     '''   · 替换后 DataStore 的 EnsurePublicIndex() 会按文件时间戳自动重建内存索引。
     '''
     ''' 【配置项】环境变量
-    '''   DICT_REPO_RAW    例如 https://raw.githubusercontent.com/你的名字/PersonalDictionary/main
-    '''   DICT_REPO_ISSUES 例如 https://github.com/你的名字/PersonalDictionary/issues/new
+    '''   DICT_REPO_RAW    例如 https://raw.githubusercontent.com/Lik171/my-dict/main/github-repo
+    '''   DICT_REPO_ISSUES 例如 https://github.com/Lik171/my-dict/issues/new
     ''' 两个都不设时使用占位地址，功能处于“未配置但安全”状态。
     ''' </summary>
     Public NotInheritable Class CommunityUpdater

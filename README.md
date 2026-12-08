@@ -54,6 +54,9 @@ D:\CS\
 ### 不装 VS（直接运行）
 双击 `Deploy\start.bat`，自动启动服务端和客户端。
 
+> 想启用「投稿到 GitHub / 检查词库更新」，双击 `Deploy\config-github.bat` 启动服务端，
+> 它会设置 `DICT_REPO_RAW` 和 `DICT_REPO_ISSUES` 指向 `Lik171/my-dict`，然后再启动服务端。
+
 > `Deploy\*.bat` 为 **GBK(ANSI) 编码**（中文 Windows 默认代码页）。请勿用记事本「另存为 UTF-8」，
 > 否则 cmd 会把中文解析成乱码命令并报「不是内部或外部命令」。
 > 若需重建启动脚本，运行 `python tools\fix_bat_encoding.py` 即可。
@@ -109,8 +112,8 @@ D:\CS\
 **仓库地址配置**（两个都不设 = 占位地址，不发任何网络请求）：
 
 ```bat
-set DICT_REPO_RAW=https://raw.githubusercontent.com/你的用户名/PersonalDictionary/main
-set DICT_REPO_ISSUES=https://github.com/你的用户名/PersonalDictionary/issues/new
+set DICT_REPO_RAW=https://raw.githubusercontent.com/Lik171/my-dict/main/github-repo
+set DICT_REPO_ISSUES=https://github.com/Lik171/my-dict/issues/new
 ```
 
 仓库骨架在 `D:\CS\github-repo\`（含 Issue 模板、发布词库、版本文件、替换说明）。特殊测试 `tools\selftest_community.py` 用本地 HTTP 服务模拟 GitHub raw，覆盖 15 个断言全部通过。

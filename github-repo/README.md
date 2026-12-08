@@ -32,8 +32,8 @@
 服务端用两个环境变量配置，设置后重启服务端即可：
 
 ```bat
-set DICT_REPO_RAW=https://raw.githubusercontent.com/你的用户名/PersonalDictionary/main
-set DICT_REPO_ISSUES=https://github.com/你的用户名/PersonalDictionary/issues/new
+set DICT_REPO_RAW=https://raw.githubusercontent.com/Lik171/my-dict/main/github-repo
+set DICT_REPO_ISSUES=https://github.com/Lik171/my-dict/issues/new
 ```
 
 - `DICT_REPO_RAW`：`raw.githubusercontent.com` 上仓库 `main` 分支的地址（末尾不要斜杠）。
