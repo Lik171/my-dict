@@ -1,4 +1,4 @@
-﻿Imports System
+Imports System
 Imports System.Collections.Generic
 Imports System.Drawing
 Imports System.IO
@@ -17,7 +17,9 @@ Namespace DictionaryClient
         Private pnlGoal As Panel = Nothing
         Private numGoal As NumericUpDown = Nothing
         Private lblGoalProgress As Label = Nothing
-        Private barGoal As ProgressBar = Nothing
+        Private pnlGoalBar As Panel = Nothing
+        Private _goalBarPct As Double = 0
+        Private _goalCards As New List(Of Panel)()
         Private lblGoalStreak As Label = Nothing
         Private lblGoalDays As Label = Nothing
         Private lblGoalTotal As Label = Nothing
@@ -109,18 +111,18 @@ Namespace DictionaryClient
             lblGoalProgress.ForeColor = BrandInk
             pnlGoal.Controls.Add(lblGoalProgress)
 
-            barGoal = New ProgressBar()
-            barGoal.Location = New Point(24, 90)
-            barGoal.Size = New Size(672, 16)
-            barGoal.Style = ProgressBarStyle.Continuous
-            barGoal.ForeColor = BrandTeal
-            pnlGoal.Controls.Add(barGoal)
+            pnlGoalBar = New Panel()
+            pnlGoalBar.Location = New Point(24, 88)
+            pnlGoalBar.Size = New Size(672, 14)
+            pnlGoalBar.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+            AddHandler pnlGoalBar.Paint, AddressOf GoalBar_Paint
+            pnlGoal.Controls.Add(pnlGoalBar)
 
             ' 四个指标卡
             lblGoalStreak = MakeMetricCard("连续打卡", "0 天", 24, 122, BrandTeal)
-            lblGoalDays = MakeMetricCard("累计学习", "0 天", 190, 122, BrandGold)
-            lblGoalTotal = MakeMetricCard("累计查询", "0 次", 356, 122, BrandInk)
-            lblGoalWords = MakeMetricCard("独立词数", "0 词", 522, 122, BrandTeal)
+            lblGoalDays = MakeMetricCard("累计学习", "0 天", 190, 122, BrandAmber)
+            lblGoalTotal = MakeMetricCard("累计查询", "0 次", 356, 122, BrandSky)
+            lblGoalWords = MakeMetricCard("独立词数", "0 词", 522, 122, BrandCoral)
 
             ' 学习热力图
             Dim heatTitle As New Label()
@@ -133,7 +135,7 @@ Namespace DictionaryClient
 
             pnlHeatmap = New Panel()
             pnlHeatmap.Location = New Point(24, 220)
-            pnlHeatmap.Size = New Size(320, 180)
+            pnlHeatmap.Size = New Size(320, 240)
             AddHandler pnlHeatmap.Paint, AddressOf pnlHeatmap_Paint
             pnlGoal.Controls.Add(pnlHeatmap)
 
@@ -163,28 +165,70 @@ Namespace DictionaryClient
             pnlGoal.Visible = False
         End Sub
 
+        ''' <summary>四张指标卡按可用宽度均分，避免挤在左边、右边空一片。</summary>
+        Friend Sub LayoutGoalPage()
+            If pnlGoal Is Nothing OrElse _goalCards.Count = 0 Then Return
+            Dim w As Integer = pnlGoal.ClientSize.Width
+            Dim gap As Integer = 12
+            Dim margin As Integer = 24
+            Dim cw As Integer = Math.Max(120, (w - margin * 2 - gap * (_goalCards.Count - 1)) \ _goalCards.Count)
+            For i As Integer = 0 To _goalCards.Count - 1
+                _goalCards(i).SetBounds(margin + i * (cw + gap), 122, cw, 64)
+            Next
+            If pnlGoalBar IsNot Nothing Then pnlGoalBar.Width = Math.Max(120, w - margin * 2)
+            Dim half As Integer = (w - margin * 2 - gap) \ 2
+            If pnlHeatmap IsNot Nothing Then pnlHeatmap.Width = half
+            If pnlBadges IsNot Nothing Then pnlBadges.SetBounds(margin + half + gap, 220, half, 230)
+        End Sub
+
+        Private Sub GoalBar_Paint(sender As Object, e As PaintEventArgs)
+            Dim g As Graphics = e.Graphics
+            g.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
+            Dim r As New Rectangle(0, 0, Math.Max(1, pnlGoalBar.Width - 1), Math.Max(1, pnlGoalBar.Height - 1))
+            Using bg As New SolidBrush(Color.FromArgb(232, 238, 237))
+                Dim path As Drawing2D.GraphicsPath = RoundRect(r, r.Height \ 2)
+                g.FillPath(bg, path)
+                path.Dispose()
+            End Using
+            If _goalBarPct <= 0 Then Return
+            Dim fw As Integer = Math.Max(r.Height, CInt(r.Width * _goalBarPct))
+            Using fg As New SolidBrush(If(_goalBarPct >= 1, BrandCoral, BrandTeal))
+                Dim path As Drawing2D.GraphicsPath = RoundRect(New Rectangle(0, 0, fw - 1, r.Height), r.Height \ 2)
+                g.FillPath(fg, path)
+                path.Dispose()
+            End Using
+        End Sub
+
         Private Function MakeMetricCard(caption As String, value As String,
                                         x As Integer, y As Integer, accent As Color) As Label
             Dim card As New Panel()
             card.Location = New Point(x, y)
             card.Size = New Size(156, 64)
             card.BackColor = Color.White
-            card.BorderStyle = BorderStyle.FixedSingle
+            card.BorderStyle = BorderStyle.None
             pnlGoal.Controls.Add(card)
+            _goalCards.Add(card)
+
+            ' 左侧一道彩色竖条，让四个指标卡有颜色区分
+            Dim strip As New Panel()
+            strip.BackColor = accent
+            strip.Size = New Size(4, 40)
+            strip.Location = New Point(0, 12)
+            card.Controls.Add(strip)
 
             Dim cap As New Label()
             cap.Text = caption
             cap.Font = New Font("Microsoft YaHei", 8.5!)
-            cap.ForeColor = Muted
-            cap.Location = New Point(12, 8)
+            cap.ForeColor = Color.FromArgb(122, 138, 146)
+            cap.Location = New Point(14, 8)
             cap.AutoSize = True
             card.Controls.Add(cap)
 
             Dim val As New Label()
             val.Text = value
-            val.Font = New Font("Microsoft YaHei", 15.0!, FontStyle.Bold)
+            val.Font = New Font("Microsoft YaHei", 17.0!, FontStyle.Bold)
             val.ForeColor = accent
-            val.Location = New Point(12, 28)
+            val.Location = New Point(14, 28)
             val.AutoSize = True
             card.Controls.Add(val)
             Return val
@@ -226,6 +270,7 @@ Namespace DictionaryClient
                 Next
 
                 RefreshGoalMetrics()
+                LayoutGoalPage()
             Catch ex As Exception
                 lblGoalTip.Text = "统计数据载入失败：" & ex.Message
             End Try
@@ -247,8 +292,8 @@ Namespace DictionaryClient
         Private Sub RefreshGoalMetrics()
             numGoal.Value = Math.Max(numGoal.Minimum, Math.Min(numGoal.Maximum, _dailyGoal))
             lblGoalProgress.Text = "今日进度：" & _goalToday & " / " & _dailyGoal & " 词"
-            barGoal.Maximum = Math.Max(1, _dailyGoal)
-            barGoal.Value = Math.Min(barGoal.Maximum, _goalToday)
+            _goalBarPct = Math.Min(1.0, CDbl(_goalToday) / Math.Max(1, _dailyGoal))
+            If pnlGoalBar IsNot Nothing Then pnlGoalBar.Invalidate()
 
             lblGoalStreak.Text = CalcStreak().ToString() & " 天"
             lblGoalDays.Text = _goalDays.Count.ToString() & " 天"
@@ -264,23 +309,23 @@ Namespace DictionaryClient
             g.Clear(Color.White)
             g.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
 
-            Dim cell As Integer = 20
-            Dim gap As Integer = 5
+            Dim cell As Integer = 30
+            Dim gap As Integer = 8
             Dim start As DateTime = DateTime.Today.AddDays(-34)
 
             For i As Integer = 0 To 34
                 Dim d As DateTime = start.AddDays(i)
-                Dim col As Integer = i \ 7
-                Dim row As Integer = i Mod 7
+                Dim col As Integer = i Mod 7
+                Dim row As Integer = i \ 7
                 Dim x As Integer = 8 + col * (cell + gap)
-                Dim y As Integer = 8 + row * (cell + gap)
+                Dim y As Integer = 14 + row * (cell + gap)
 
                 Dim key As String = d.ToString("yyyy-MM-dd")
                 Dim brush As Brush
                 If _goalDays.Contains(key) Then
-                    brush = New SolidBrush(If(d = DateTime.Today, BrandGold, BrandTeal))
+                    brush = New SolidBrush(If(d = DateTime.Today, BrandCoral, BrandTeal))
                 Else
-                    brush = New SolidBrush(Color.FromArgb(238, 242, 246))
+                    brush = New SolidBrush(Color.FromArgb(236, 241, 240))
                 End If
 
                 g.FillRectangle(brush, New Rectangle(x, y, cell, cell))
@@ -289,8 +334,8 @@ Namespace DictionaryClient
 
             Dim capFont As New Font("Microsoft YaHei", 8.0!)
             Using capBrush As New SolidBrush(Muted)
-                g.DrawString("35 天前", capFont, capBrush, 8, 163)
-                g.DrawString("今天", capFont, capBrush, 168, 163)
+                g.DrawString("35 天前", capFont, capBrush, 8, 216)
+                g.DrawString("今天", capFont, capBrush, 8 + 6 * (cell + gap) - 6, 216)
             End Using
             capFont.Dispose()
         End Sub

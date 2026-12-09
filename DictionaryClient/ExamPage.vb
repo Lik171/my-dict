@@ -6,8 +6,8 @@ Imports System.Windows.Forms
 Namespace DictionaryClient
 
     ''' <summary>
-    ''' 备考词单页：按四六级 / 考研 / 真题 / 核心 / 高频分类浏览专属词库，
-    ''' 并在查词结果上展示备考标签与真题例句来源。
+    ''' 备考词单页：按四六级 / 考研 / 真题 / 核心 / 高频分类浏览专属词库。
+    ''' 表格铺满可用宽度，每行直接给出中文释义与真题例句，可一键加入生词本。
     ''' </summary>
     Partial Public Class frmMain
 
@@ -29,7 +29,7 @@ Namespace DictionaryClient
         End Sub
 
         Private Sub CreateExamNav()
-            navExam = MakeNavButton("备考词单", 248)
+            navExam = MakeNavButton("备考词单", 250)
             AddHandler navExam.Click, AddressOf navExam_Click
         End Sub
 
@@ -37,46 +37,30 @@ Namespace DictionaryClient
             pnlExam = MakePagePanel()
             pnlExam.Name = "pnlExam"
 
-            Dim title As New Label()
-            title.Text = "按考试类别筛选真题高频词"
-            title.Font = New Font("Microsoft YaHei", 14.0!, FontStyle.Bold)
-            title.ForeColor = BrandInk
-            title.Location = New Point(24, 18)
-            title.AutoSize = True
-            pnlExam.Controls.Add(title)
+            ' 分类筛选：胶囊按钮一行排开
+            Dim x As Integer = 26
+            For Each cat As String In ExamCategories
+                Dim label As String = If(cat = "all", "全部", cat)
+                Dim b As Button = MakeFlatButton(label, x, 22, 72, 32, cat = _examCategory)
+                b.Tag = cat
+                b.Font = New Font("Microsoft YaHei", 9.0!)
+                AddHandler b.Click, AddressOf ExamCat_Click
+                pnlExam.Controls.Add(b)
+                _btnExamCats.Add(b)
+                x += 80
+            Next
 
             lblExamSummary = New Label()
             lblExamSummary.Text = "正在筛选高频实词…"
-            lblExamSummary.Font = New Font("Microsoft YaHei", 9.0!)
-            lblExamSummary.ForeColor = Muted
-            lblExamSummary.Location = New Point(24, 50)
+            lblExamSummary.Font = New Font("Microsoft YaHei", 9.5!)
+            lblExamSummary.ForeColor = Color.FromArgb(118, 135, 143)
+            lblExamSummary.Location = New Point(26, 66)
             lblExamSummary.AutoSize = True
             pnlExam.Controls.Add(lblExamSummary)
 
-            Dim x As Integer = 24
-            For Each cat As String In ExamCategories
-                Dim label As String = If(cat = "all", "全部", cat)
-                Dim b As New Button()
-                b.Text = label
-                b.Tag = cat
-                b.Size = New Size(66, 30)
-                b.Location = New Point(x, 78)
-                b.Font = New Font("Microsoft YaHei", 9.0!)
-                b.FlatStyle = FlatStyle.Flat
-                b.FlatAppearance.BorderSize = 1
-                b.FlatAppearance.BorderColor = Color.FromArgb(210, 220, 230)
-                b.BackColor = If(cat = _examCategory, BrandInk, Color.White)
-                b.ForeColor = If(cat = _examCategory, Color.White, BrandInk)
-                b.Cursor = Cursors.Hand
-                pnlExam.Controls.Add(b)
-                _btnExamCats.Add(b)
-                AddHandler b.Click, AddressOf ExamCat_Click
-                x += 72
-            Next
-
             dgvExam = New DataGridView()
-            dgvExam.Location = New Point(24, 120)
-            dgvExam.Size = New Size(672, 380)
+            dgvExam.Location = New Point(26, 96)
+            dgvExam.Size = New Size(668, 372)
             dgvExam.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or
                              AnchorStyles.Left Or AnchorStyles.Right
             dgvExam.BackgroundColor = Color.White
@@ -90,40 +74,33 @@ Namespace DictionaryClient
             dgvExam.MultiSelect = False
             dgvExam.VirtualMode = True
             dgvExam.RowCount = 0
-            dgvExam.Font = New Font("Microsoft YaHei", 9.0!)
+            dgvExam.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
             dgvExam.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing
 
             dgvExam.Columns.Add(New DataGridViewTextBoxColumn() With {
-                .HeaderText = "单词", .Width = 130, .Name = "colWord"})
+                .HeaderText = "单词", .Name = "colWord", .FillWeight = 11, .MinimumWidth = 90})
             dgvExam.Columns.Add(New DataGridViewTextBoxColumn() With {
-                .HeaderText = "中文释义", .Width = 220, .Name = "colChinese"})
+                .HeaderText = "中文释义", .Name = "colChinese", .FillWeight = 32, .MinimumWidth = 160})
             dgvExam.Columns.Add(New DataGridViewTextBoxColumn() With {
-                .HeaderText = "标签", .Width = 150, .Name = "colTags"})
+                .HeaderText = "标签", .Name = "colTags", .FillWeight = 14, .MinimumWidth = 90})
             dgvExam.Columns.Add(New DataGridViewTextBoxColumn() With {
-                .HeaderText = "真题例句", .Width = 170, .Name = "colExample"})
+                .HeaderText = "真题例句", .Name = "colExample", .FillWeight = 43, .MinimumWidth = 180})
 
             AddHandler dgvExam.CellValueNeeded, AddressOf dgvExam_CellValueNeeded
             AddHandler dgvExam.CellDoubleClick, AddressOf dgvExam_CellDoubleClick
+            AddHandler dgvExam.CellFormatting, AddressOf dgvExam_CellFormatting
             pnlExam.Controls.Add(dgvExam)
 
-            Dim btnAddSelected As New Button()
-            btnAddSelected.Text = "加入生词本"
-            btnAddSelected.Size = New Size(120, 32)
-            btnAddSelected.Location = New Point(24, 508)
+            Dim btnAddSelected As Button = MakeFlatButton("加入生词本", 26, 480, 112, 32, True)
             btnAddSelected.Anchor = AnchorStyles.Bottom Or AnchorStyles.Left
-            btnAddSelected.Font = New Font("Microsoft YaHei", 9.5!)
-            btnAddSelected.FlatStyle = FlatStyle.Flat
-            btnAddSelected.BackColor = BrandTeal
-            btnAddSelected.ForeColor = Color.White
-            btnAddSelected.Cursor = Cursors.Hand
             AddHandler btnAddSelected.Click, AddressOf btnAddExamWord_Click
             pnlExam.Controls.Add(btnAddSelected)
 
             Dim hint As New Label()
             hint.Text = "已过滤 the / a 等虚词 · 双击查看完整释义 · 选中后加入生词本复习"
             hint.Font = New Font("Microsoft YaHei", 8.5!)
-            hint.ForeColor = Muted
-            hint.Location = New Point(156, 514)
+            hint.ForeColor = Color.FromArgb(140, 154, 160)
+            hint.Location = New Point(150, 488)
             hint.Anchor = AnchorStyles.Bottom Or AnchorStyles.Left
             hint.AutoSize = True
             pnlExam.Controls.Add(hint)
@@ -141,8 +118,9 @@ Namespace DictionaryClient
             _examCategory = CStr(b.Tag)
             For Each btn As Button In _btnExamCats
                 Dim active As Boolean = (btn Is b)
-                btn.BackColor = If(active, BrandInk, Color.White)
+                btn.BackColor = If(active, BrandTeal, Color.White)
                 btn.ForeColor = If(active, Color.White, BrandInk)
+                btn.FlatAppearance.BorderSize = If(active, 0, 1)
             Next
             LoadExamList()
         End Sub
@@ -161,8 +139,7 @@ Namespace DictionaryClient
                             If cn.Length = 0 OrElse cn = "-" Then cn = "—"
                             Dim ex As String = If(p.Length > 5, p(5), "")
                             If ex.Length = 0 OrElse ex = "-" Then ex = "—"
-                            Dim tags As String = p(2).Replace(",", " · ")
-                            _examRows.Add(New String() {p(1), cn, tags, ex})
+                            _examRows.Add(New String() {p(1), cn, ShortTags(p(2)), ex})
                         End If
                     End If
                 Next
@@ -171,17 +148,49 @@ Namespace DictionaryClient
                 dgvExam.Invalidate()
                 Dim catName As String = If(_examCategory = "all", "全部", _examCategory)
                 lblExamSummary.Text = catName & "高频实词：" & _examRows.Count &
-                                      " 词（已剔除虚词，附中文释义与真题例句）"
+                                      " 词 · 已剔除虚词，中文释义与真题例句直接显示在列表里"
             Catch ex As Exception
                 lblExamSummary.Text = "备考索引载入失败：" & ex.Message
             End Try
         End Sub
+
+        ''' <summary>标签只保留两个：真题优先，其次第一个考试类别，避免每行重复一长串。</summary>
+        Private Shared Function ShortTags(raw As String) As String
+            If String.IsNullOrWhiteSpace(raw) Then Return "—"
+            Dim parts As String() = raw.Split(","c)
+            Dim keep As New List(Of String)()
+            For Each t As String In parts
+                If t.Trim() = "真题" AndAlso Not keep.Contains("真题") Then keep.Add("真题")
+            Next
+            For Each t As String In parts
+                Dim s As String = t.Trim()
+                If s.Length = 0 OrElse keep.Contains(s) Then Continue For
+                keep.Add(s)
+                If keep.Count >= 2 Then Exit For
+            Next
+            If keep.Count = 0 Then Return "—"
+            Return String.Join(" · ", keep)
+        End Function
 
         Private Sub dgvExam_CellValueNeeded(sender As Object, e As DataGridViewCellValueEventArgs)
             If e.RowIndex < 0 OrElse e.RowIndex >= _examRows.Count Then Return
             If e.ColumnIndex >= 0 AndAlso e.ColumnIndex < _examRows(e.RowIndex).Length Then
                 e.Value = _examRows(e.RowIndex)(e.ColumnIndex)
             End If
+        End Sub
+
+        ''' <summary>标签列用青绿、例句列用浅灰，弱化重复信息，突出单词与释义。</summary>
+        Private Sub dgvExam_CellFormatting(sender As Object, e As DataGridViewCellFormattingEventArgs)
+            If e.RowIndex < 0 OrElse e.ColumnIndex < 0 Then Return
+            Select Case e.ColumnIndex
+                Case 0
+                    e.CellStyle.Font = New Font("Microsoft YaHei", 10.0!, FontStyle.Bold)
+                    e.CellStyle.ForeColor = BrandInk
+                Case 2
+                    e.CellStyle.ForeColor = BrandTealDark
+                Case 3
+                    e.CellStyle.ForeColor = Color.FromArgb(126, 140, 148)
+            End Select
         End Sub
 
         Private Sub dgvExam_CellDoubleClick(sender As Object, e As DataGridViewCellEventArgs)
@@ -256,8 +265,8 @@ Namespace DictionaryClient
             If _examBadge IsNot Nothing Then Return
             _examBadge = New Label()
             _examBadge.Font = New Font("Microsoft YaHei", 8.5!)
-            _examBadge.ForeColor = BrandTeal
-            _examBadge.BackColor = Color.FromArgb(238, 248, 246)
+            _examBadge.ForeColor = BrandTealDark
+            _examBadge.BackColor = BrandTealSoft
             _examBadge.AutoSize = False
             _examBadge.Size = New Size(260, 44)
             _examBadge.Location = New Point(440, 12)

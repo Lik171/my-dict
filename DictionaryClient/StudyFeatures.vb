@@ -1,6 +1,7 @@
-﻿Imports System
+Imports System
 Imports System.Collections.Generic
 Imports System.Drawing
+Imports System.Drawing.Drawing2D
 Imports System.IO
 Imports System.Speech.Synthesis
 Imports System.Text
@@ -9,7 +10,7 @@ Imports System.Windows.Forms
 Namespace DictionaryClient
 
     ''' <summary>
-    ''' 学习增强功能：生词本/间隔复习、单词测验、统计看板、导入导出备份、朗读与轻量动效。
+    ''' 学习增强功能：生词本/间隔复习、单词测验、导入导出备份、朗读与轻量动效。
     ''' 作为 frmMain 的 partial class，直接复用既有的 _username、ShowPage、DoQueryInternal。
     ''' 所有控件由代码创建，不改动 Designer 的既有布局。
     ''' </summary>
@@ -17,11 +18,11 @@ Namespace DictionaryClient
 
         Private navStudy As Button = Nothing
         Private navQuiz As Button = Nothing
-        Private navStats As Button = Nothing
 
         Private pnlStudy As Panel = Nothing
         Private pnlQuiz As Panel = Nothing
-        Private pnlStats As Panel = Nothing
+        Private pnlQuizCard As Panel = Nothing
+        Private pnlQuizBar As Panel = Nothing
 
         Private dgvStudy As DataGridView = Nothing
         Private _studyRows As New List(Of String())()
@@ -44,14 +45,6 @@ Namespace DictionaryClient
         Private _quizAnswered As Boolean = False
         Private _quizCorrectWord As String = ""
 
-        Private lblStatTotal As Label = Nothing
-        Private lblStatUnique As Label = Nothing
-        Private lblStatPersonal As Label = Nothing
-        Private lblStatToday As Label = Nothing
-        Private dgvStats As DataGridView = Nothing
-        Private pnlChart As Panel = Nothing
-        Private _chartRows As New List(Of String())()
-
         Private _btnSpeak As Button = Nothing
         Private _btnImport As Button = Nothing
         Private _btnExport As Button = Nothing
@@ -63,17 +56,18 @@ Namespace DictionaryClient
         Private _flashAnim As Timer = Nothing
         Private _flashStep As Integer = 0
 
-        Private ReadOnly Accent As Color = Color.FromArgb(47, 96, 150)
-        Private ReadOnly AccentLight As Color = Color.FromArgb(232, 241, 250)
-        Private ReadOnly GoodColor As Color = Color.FromArgb(214, 244, 220)
-        Private ReadOnly BadColor As Color = Color.FromArgb(250, 222, 214)
+        Private ReadOnly AccentLight As Color = Color.FromArgb(226, 244, 240)
+        Private ReadOnly GoodFill As Color = Color.FromArgb(46, 164, 124)
+        Private ReadOnly BadFill As Color = Color.FromArgb(224, 96, 86)
+        Private ReadOnly GoodColor As Color = Color.FromArgb(219, 244, 232)
+        Private ReadOnly BadColor As Color = Color.FromArgb(252, 226, 221)
 
         ''' <summary>由 frmMain 构造函数调用，创建全部增强控件。</summary>
         Friend Sub InitStudyFeatures()
             CreateStudyNav()
             CreateStudyPage()
             CreateQuizPage()
-            CreateStatsPage()
+            CreateDictTools()
             CreateUtilityButtons()
             CreateAnimationTimers()
         End Sub
@@ -83,14 +77,15 @@ Namespace DictionaryClient
         Private Function MakeNavButton(text As String, y As Integer) As Button
             Dim b As New Button()
             b.Text = text
-            b.Size = New Size(180, 48)
+            b.Size = New Size(180, 40)
             b.Location = New Point(0, y)
-            b.Font = New Font("Microsoft YaHei", 11.0!)
+            b.Font = New Font("Microsoft YaHei", 10.5!)
             b.ForeColor = NavIdle
             b.BackColor = Color.Transparent
             b.FlatStyle = FlatStyle.Flat
             b.FlatAppearance.BorderSize = 0
             b.TextAlign = ContentAlignment.MiddleLeft
+            b.Padding = New Padding(26, 0, 0, 0)
             b.UseVisualStyleBackColor = False
             pnlNav.Controls.Add(b)
             AddHandler b.MouseEnter, AddressOf Nav_MouseEnter
@@ -99,39 +94,27 @@ Namespace DictionaryClient
         End Function
 
         Private Sub CreateStudyNav()
-            navStudy = MakeNavButton("生词本", 296)
-            navQuiz = MakeNavButton("单词测验", 344)
-            navStats = MakeNavButton("学习统计", 392)
+            navStudy = MakeNavButton("生词本", 292)
+            navQuiz = MakeNavButton("单词测验", 334)
             AddHandler navStudy.Click, AddressOf navStudy_Click
             AddHandler navQuiz.Click, AddressOf navQuiz_Click
-            AddHandler navStats.Click, AddressOf navStats_Click
         End Sub
 
         Private Function MakePagePanel() As Panel
             Dim p As New Panel()
-            p.Location = New Point(0, 72)
-            p.Size = New Size(720, 528)
-            p.BackColor = Color.White
-            p.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or
-                       AnchorStyles.Left Or AnchorStyles.Right
+            ' 用 Dock 填满内容区，任何 DPI / 窗口尺寸下页面都不会超出可视范围
+            p.Dock = DockStyle.Fill
+            p.BackColor = Color.FromArgb(250, 250, 247)
+            p.Visible = False
             pnlContent.Controls.Add(p)
+            p.BringToFront()
             Return p
         End Function
 
         Private Function MakeButton(text As String, x As Integer, y As Integer,
                                     w As Integer, h As Integer, primary As Boolean) As Button
-            Dim b As New Button()
-            b.Text = text
-            b.Location = New Point(x, y)
-            b.Size = New Size(w, h)
+            Dim b As Button = MakeFlatButton(text, x, y, w, h, primary)
             b.Font = New Font("Microsoft YaHei", 9.5!)
-            b.FlatStyle = FlatStyle.Flat
-            b.FlatAppearance.BorderSize = If(primary, 0, 1)
-            b.BackColor = If(primary, NavInk, Color.White)
-            b.ForeColor = If(primary, Color.White, NavInk)
-            b.Cursor = Cursors.Hand
-            AddHandler b.MouseEnter, AddressOf Button_MouseEnter
-            AddHandler b.MouseLeave, AddressOf Button_MouseLeave
             Return b
         End Function
 
@@ -140,22 +123,20 @@ Namespace DictionaryClient
             If navStudy Is Nothing Then Return
             Dim sel As Button = If(page = "study", navStudy,
                                    If(page = "quiz", navQuiz,
-                                      If(page = "stats", navStats,
-                                         If(page = "exam", navExam,
-                                            If(page = "goal", navGoal, Nothing)))))
-            For Each b As Button In New Button() {navStudy, navQuiz, navStats, navExam, navGoal}
+                                      If(page = "exam", navExam,
+                                         If(page = "goal", navGoal, Nothing))))
+            For Each b As Button In New Button() {navStudy, navQuiz, navExam, navGoal}
                 Dim active As Boolean = (b Is sel)
-                b.BackColor = If(active, NavInk, Color.Transparent)
-                b.ForeColor = If(active, Color.White, NavIdle)
+                b.BackColor = If(active, NavActiveBack, Color.Transparent)
+                b.ForeColor = If(active, NavActiveText, NavIdle)
             Next
         End Sub
 
-        ''' <summary>供 frmMain.ShowPage 调用：切换三个新页面的可见性。</summary>
+        ''' <summary>供 frmMain.ShowPage 调用：切换新页面的可见性。</summary>
         Friend Sub SetStudyPageVisibility(page As String)
             If pnlStudy Is Nothing Then Return
             pnlStudy.Visible = (page = "study")
             pnlQuiz.Visible = (page = "quiz")
-            pnlStats.Visible = (page = "stats")
             pnlExam.Visible = (page = "exam")
             pnlGoal.Visible = (page = "goal")
         End Sub
@@ -167,8 +148,6 @@ Namespace DictionaryClient
                     LoadStudy()
                 Case "quiz"
                     ResetQuiz()
-                Case "stats"
-                    LoadStats()
                 Case "exam"
                     LoadExamList()
                 Case "goal"
@@ -181,9 +160,8 @@ Namespace DictionaryClient
             If _pageAnim Is Nothing Then Return
             Dim target As Panel = If(page = "study", pnlStudy,
                                      If(page = "quiz", pnlQuiz,
-                                        If(page = "stats", pnlStats,
-                                           If(page = "exam", pnlExam,
-                                              If(page = "goal", pnlGoal, Nothing)))))
+                                        If(page = "exam", pnlExam,
+                                           If(page = "goal", pnlGoal, Nothing))))
             If target Is Nothing Then Return
             _animPanel = target
             _animStep = 0
@@ -196,8 +174,6 @@ Namespace DictionaryClient
             If _animPanel IsNot Nothing Then
                 Dim offset As Integer = Math.Max(0, 16 - _animStep * 4)
                 _animPanel.Left = offset
-                Dim t As Integer = Math.Min(255, 235 + _animStep * 5)
-                _animPanel.BackColor = Color.FromArgb(255, t, t, t)
             End If
             If _animStep >= 5 Then _pageAnim.Stop()
         End Sub
@@ -215,30 +191,13 @@ Namespace DictionaryClient
         Private Sub Nav_MouseEnter(sender As Object, e As EventArgs)
             Dim b As Button = TryCast(sender, Button)
             If b Is Nothing Then Return
-            If b.BackColor = Color.Transparent Then b.BackColor = Color.FromArgb(38, 68, 110)
+            If b.BackColor = Color.Transparent Then b.BackColor = NavBackSoft
         End Sub
 
         Private Sub Nav_MouseLeave(sender As Object, e As EventArgs)
             Dim b As Button = TryCast(sender, Button)
             If b Is Nothing Then Return
-            If b.BackColor <> NavInk Then b.BackColor = Color.Transparent
-        End Sub
-
-        Private Sub Button_MouseEnter(sender As Object, e As EventArgs)
-            Dim b As Button = TryCast(sender, Button)
-            If b Is Nothing Then Return
-            If b.BackColor = NavInk Then
-                b.BackColor = Accent
-            Else
-                b.BackColor = AccentLight
-            End If
-        End Sub
-
-        Private Sub Button_MouseLeave(sender As Object, e As EventArgs)
-            Dim b As Button = TryCast(sender, Button)
-            If b Is Nothing Then Return
-            Dim isPrimary As Boolean = (b Is _btnQuizStart OrElse b Is _btnQuizNext)
-            b.BackColor = If(isPrimary, NavInk, Color.White)
+            If b.BackColor <> NavActiveBack Then b.BackColor = Color.Transparent
         End Sub
 
         ' ==================== 生词本 / 复习计划 ====================
@@ -246,50 +205,42 @@ Namespace DictionaryClient
         Private Sub CreateStudyPage()
             pnlStudy = MakePagePanel()
 
-            Dim title As New Label()
-            title.Text = "生词本 · 间隔复习"
-            title.Font = New Font("Microsoft YaHei", 16.0!, FontStyle.Bold)
-            title.ForeColor = NavInk
-            title.Location = New Point(24, 16)
-            title.AutoSize = True
-            pnlStudy.Controls.Add(title)
-
             lblStudyHint = New Label()
-            lblStudyHint.Text = "查过的词可加入这里，按 1/2/4/7/15/30 天安排复习。"
-            lblStudyHint.Font = New Font("Microsoft YaHei", 9.5!)
-            lblStudyHint.ForeColor = Muted
-            lblStudyHint.Location = New Point(24, 48)
-            lblStudyHint.Size = New Size(672, 28)
+            lblStudyHint.Text = "查过的词可加入这里，按 1 / 2 / 4 / 7 / 15 / 30 天安排复习。"
+            lblStudyHint.Font = New Font("Microsoft YaHei", 10.0!)
+            lblStudyHint.ForeColor = Color.FromArgb(104, 120, 128)
+            lblStudyHint.Location = New Point(26, 24)
+            lblStudyHint.Size = New Size(660, 26)
+            lblStudyHint.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
             pnlStudy.Controls.Add(lblStudyHint)
 
-            Dim bAdd As Button = MakeButton("＋ 加入当前词", 24, 82, 120, 32, True)
+            Dim bAdd As Button = MakeButton("加入当前词", 26, 58, 112, 34, True)
             AddHandler bAdd.Click, AddressOf btnStudyAdd_Click
             pnlStudy.Controls.Add(bAdd)
 
-            Dim bToday As Button = MakeButton("只看今日复习", 152, 82, 120, 32, False)
+            Dim bToday As Button = MakeButton("只看今日复习", 146, 58, 118, 34, False)
             AddHandler bToday.Click, AddressOf btnStudyToday_Click
             pnlStudy.Controls.Add(bToday)
 
-            Dim bReview As Button = MakeButton("开始复习", 280, 82, 100, 32, False)
+            Dim bReview As Button = MakeButton("开始复习", 272, 58, 100, 34, False)
             AddHandler bReview.Click, AddressOf btnStudyReview_Click
             pnlStudy.Controls.Add(bReview)
 
-            Dim bRemove As Button = MakeButton("移除选中", 388, 82, 100, 32, False)
+            Dim bRemove As Button = MakeButton("移除选中", 380, 58, 100, 34, False)
             AddHandler bRemove.Click, AddressOf btnStudyRemove_Click
             pnlStudy.Controls.Add(bRemove)
 
             dgvStudy = New DataGridView()
-            dgvStudy.Location = New Point(24, 126)
-            dgvStudy.Size = New Size(672, 372)
+            dgvStudy.Location = New Point(26, 106)
+            dgvStudy.Size = New Size(668, 394)
             dgvStudy.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or
                               AnchorStyles.Left Or AnchorStyles.Right
             dgvStudy.BackgroundColor = Color.White
-            dgvStudy.BorderStyle = BorderStyle.FixedSingle
+            dgvStudy.BorderStyle = BorderStyle.None
             dgvStudy.AllowUserToAddRows = False
             dgvStudy.AllowUserToDeleteRows = False
             dgvStudy.ReadOnly = True
             dgvStudy.SelectionMode = DataGridViewSelectionMode.FullRowSelect
-            dgvStudy.Font = New Font("Microsoft YaHei", 9.0!)
             For Each col As String In New String() {"单词", "音标", "中文释义", "复习盒", "到期日", "掌握度", "正确", "错误"}
                 dgvStudy.Columns.Add(col.Replace(" ", ""), col)
             Next
@@ -334,7 +285,7 @@ Namespace DictionaryClient
                     End If
                 Next
                 lblStudyHint.Text = If(_studyOnlyToday, "今日待复习 ", "生词本共 ") &
-                    _studyRows.Count.ToString() & " 条 · 复习间隔 1/2/4/7/15/30 天 · 答错会回到第 1 天"
+                    _studyRows.Count.ToString() & " 条 · 复习间隔 1 / 2 / 4 / 7 / 15 / 30 天 · 答错会回到第 1 天"
             End If
             dgvStudy.CurrentCell = Nothing
             dgvStudy.RowCount = _studyRows.Count
@@ -361,7 +312,6 @@ Namespace DictionaryClient
                 Return
             End If
             Dim v As New EntryView()
-            ' 从当前详情区读取已展示的内容，避免重复请求。
             v.Word = word
             v.Phonetic = lblPhonetic.Text.Trim("["c, "]"c)
             v.Chinese = txtChinese.Text.Trim()
@@ -393,6 +343,7 @@ Namespace DictionaryClient
                                 MessageBoxButtons.OK, MessageBoxIcon.Information)
                 Return
             End If
+            ShowPage("quiz")
             StartQuiz()
         End Sub
 
@@ -413,81 +364,205 @@ Namespace DictionaryClient
         Private Sub CreateQuizPage()
             pnlQuiz = MakePagePanel()
 
-            Dim title As New Label()
-            title.Text = "单词测验"
-            title.Font = New Font("Microsoft YaHei", 16.0!, FontStyle.Bold)
-            title.ForeColor = NavInk
-            title.Location = New Point(24, 16)
-            title.AutoSize = True
-            pnlQuiz.Controls.Add(title)
+            Dim hint As New Label()
+            hint.Text = "从生词本抽 10 个词，四选一作答；答错的词会自动回到复习盒第 1 天。"
+            hint.Font = New Font("Microsoft YaHei", 9.5!)
+            hint.ForeColor = Color.FromArgb(122, 138, 146)
+            hint.Location = New Point(26, 26)
+            hint.AutoSize = True
+            pnlQuiz.Controls.Add(hint)
 
-            _btnModeEn2Zh = MakeButton("英译汉", 24, 58, 90, 30, True)
-            _btnModeZh2En = MakeButton("汉译英", 122, 58, 90, 30, False)
+            _btnModeEn2Zh = MakeFlatButton("英译汉", 720 - 24 - 176, 20, 84, 32, True)
+            _btnModeZh2En = MakeFlatButton("汉译英", 720 - 24 - 88, 20, 84, 32, False)
+            _btnModeEn2Zh.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+            _btnModeZh2En.Anchor = AnchorStyles.Top Or AnchorStyles.Right
             AddHandler _btnModeEn2Zh.Click, AddressOf btnMode_Click
             AddHandler _btnModeZh2En.Click, AddressOf btnMode_Click
             pnlQuiz.Controls.Add(_btnModeEn2Zh)
             pnlQuiz.Controls.Add(_btnModeZh2En)
 
+            pnlQuizCard = New Panel()
+            pnlQuizCard.Location = New Point(24, 66)
+            pnlQuizCard.Size = New Size(672, 438)
+            pnlQuizCard.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or
+                                 AnchorStyles.Left Or AnchorStyles.Right
+            pnlQuizCard.BackColor = Color.White
+            AddHandler pnlQuizCard.Paint, AddressOf QuizCard_Paint
+            pnlQuiz.Controls.Add(pnlQuizCard)
+
+            Dim tbl As New TableLayoutPanel()
+            tbl.Dock = DockStyle.Fill
+            tbl.ColumnCount = 1
+            tbl.RowCount = 3
+            tbl.Padding = New Padding(18, 12, 18, 10)
+            tbl.RowStyles.Add(New RowStyle(SizeType.Absolute, 76))
+            tbl.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
+            tbl.RowStyles.Add(New RowStyle(SizeType.Absolute, 96))
+            pnlQuizCard.Controls.Add(tbl)
+
             lblQuizQuestion = New Label()
             lblQuizQuestion.Text = "点击「开始测验」从生词本抽题"
             lblQuizQuestion.Font = New Font("Microsoft YaHei", 17.0!, FontStyle.Bold)
-            lblQuizQuestion.ForeColor = NavInk
-            lblQuizQuestion.Location = New Point(24, 108)
-            lblQuizQuestion.Size = New Size(672, 64)
+            lblQuizQuestion.ForeColor = BrandInk
+            lblQuizQuestion.Dock = DockStyle.Fill
             lblQuizQuestion.TextAlign = ContentAlignment.MiddleCenter
-            pnlQuiz.Controls.Add(lblQuizQuestion)
+            lblQuizQuestion.Padding = New Padding(10, 0, 10, 0)
+            tbl.Controls.Add(lblQuizQuestion, 0, 0)
+
+            Dim optGrid As New TableLayoutPanel()
+            optGrid.Dock = DockStyle.Fill
+            optGrid.ColumnCount = 2
+            optGrid.RowCount = 2
+            optGrid.Padding = New Padding(10, 0, 10, 0)
+            optGrid.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50))
+            optGrid.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50))
+            optGrid.RowStyles.Add(New RowStyle(SizeType.Percent, 50))
+            optGrid.RowStyles.Add(New RowStyle(SizeType.Percent, 50))
+            tbl.Controls.Add(optGrid, 0, 1)
 
             For i As Integer = 0 To 3
-                Dim b As Button = MakeButton("", 24 + (i Mod 2) * 342,
-                                             190 + (i \ 2) * 62, 330, 50, False)
+                Dim b As Button = MakeFlatButton("", 0, 0, 100, 64, False)
+                ' 只横向拉伸、纵向保持 64 高并居中，窗口再大也不会出现巨大的空按钮
+                b.Anchor = AnchorStyles.Left Or AnchorStyles.Right
+                b.Size = New Size(300, 64)
+                b.Margin = New Padding(9, 6, 9, 6)
                 b.Font = New Font("Microsoft YaHei", 11.0!)
+                b.TextAlign = ContentAlignment.MiddleLeft
+                b.Padding = New Padding(18, 0, 0, 0)
                 b.Tag = i
+                b.Enabled = False
                 AddHandler b.Click, AddressOf QuizOption_Click
                 _quizOptions(i) = b
-                pnlQuiz.Controls.Add(b)
+                optGrid.Controls.Add(b, i Mod 2, i \ 2)
             Next
 
-            lblQuizFeedback = New Label()
-            lblQuizFeedback.Text = ""
-            lblQuizFeedback.Font = New Font("Microsoft YaHei", 11.0!)
-            lblQuizFeedback.Location = New Point(24, 320)
-            lblQuizFeedback.Size = New Size(672, 40)
-            lblQuizFeedback.TextAlign = ContentAlignment.MiddleCenter
-            pnlQuiz.Controls.Add(lblQuizFeedback)
+            Dim bottom As New Panel()
+            bottom.Dock = DockStyle.Fill
+            tbl.Controls.Add(bottom, 0, 2)
 
             lblQuizProgress = New Label()
-            lblQuizProgress.Text = "进度 0 / 0"
-            lblQuizProgress.Font = New Font("Microsoft YaHei", 9.5!)
-            lblQuizProgress.ForeColor = Muted
-            lblQuizProgress.Location = New Point(24, 372)
-            lblQuizProgress.Size = New Size(300, 26)
-            pnlQuiz.Controls.Add(lblQuizProgress)
+            lblQuizProgress.Text = "第 0 / 0 题"
+            lblQuizProgress.Font = New Font("Microsoft YaHei", 9.0!)
+            lblQuizProgress.ForeColor = Color.FromArgb(122, 138, 146)
+            lblQuizProgress.AutoSize = True
+            lblQuizProgress.Location = New Point(6, 2)
+            bottom.Controls.Add(lblQuizProgress)
 
             lblQuizScore = New Label()
             lblQuizScore.Text = "得分 0"
-            lblQuizScore.Font = New Font("Microsoft YaHei", 9.5!)
-            lblQuizScore.ForeColor = Muted
-            lblQuizScore.Location = New Point(390, 372)
-            lblQuizScore.Size = New Size(300, 26)
+            lblQuizScore.Font = New Font("Microsoft YaHei", 9.0!, FontStyle.Bold)
+            lblQuizScore.ForeColor = BrandTealDark
+            lblQuizScore.Size = New Size(120, 22)
             lblQuizScore.TextAlign = ContentAlignment.MiddleRight
-            pnlQuiz.Controls.Add(lblQuizScore)
+            lblQuizScore.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+            lblQuizScore.Location = New Point(500, 2)
+            bottom.Controls.Add(lblQuizScore)
 
-            _btnQuizStart = MakeButton("开始测验", 24, 424, 120, 38, True)
-            _btnQuizNext = MakeButton("下一题", 152, 424, 100, 38, False)
+            pnlQuizBar = New Panel()
+            pnlQuizBar.Location = New Point(6, 22)
+            pnlQuizBar.Size = New Size(600, 8)
+            pnlQuizBar.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+            AddHandler pnlQuizBar.Paint, AddressOf QuizBar_Paint
+            bottom.Controls.Add(pnlQuizBar)
+
+            lblQuizFeedback = New Label()
+            lblQuizFeedback.Text = ""
+            lblQuizFeedback.Font = New Font("Microsoft YaHei", 10.0!, FontStyle.Bold)
+            lblQuizFeedback.ForeColor = BrandInk
+            lblQuizFeedback.Location = New Point(6, 34)
+            lblQuizFeedback.Size = New Size(600, 22)
+            lblQuizFeedback.TextAlign = ContentAlignment.MiddleCenter
+            lblQuizFeedback.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+            bottom.Controls.Add(lblQuizFeedback)
+
+            _btnQuizStart = MakeButton("开始测验", 0, 60, 118, 32, True)
+            _btnQuizNext = MakeButton("下一题", 0, 60, 100, 32, False)
             AddHandler _btnQuizStart.Click, AddressOf btnQuizStart_Click
             AddHandler _btnQuizNext.Click, AddressOf btnQuizNext_Click
-            pnlQuiz.Controls.Add(_btnQuizStart)
-            pnlQuiz.Controls.Add(_btnQuizNext)
+            bottom.Controls.Add(_btnQuizStart)
+            bottom.Controls.Add(_btnQuizNext)
             _btnQuizNext.Enabled = False
+
+            AddHandler pnlQuiz.Resize, Sub(s3, e3) LayoutQuizPage()
+            LayoutQuizPage()
+
+            AddHandler bottom.Resize, Sub(s, ev)
+                                          Dim w As Integer = bottom.Width
+                                          lblQuizScore.Left = Math.Max(0, w - lblQuizScore.Width)
+                                          pnlQuizBar.Width = Math.Max(60, w - 12)
+                                          lblQuizFeedback.Width = Math.Max(60, w - 12)
+                                          Dim total As Integer = _btnQuizStart.Width + 10 + _btnQuizNext.Width
+                                          Dim startX As Integer = Math.Max(0, (w - total) \ 2)
+                                          _btnQuizStart.Location = New Point(startX, 60)
+                                          _btnQuizNext.Location = New Point(startX + _btnQuizStart.Width + 10, 60)
+                                      End Sub
+        End Sub
+
+        ''' <summary>测验卡片跟着窗口走：始终铺满内容区，选项两列等分，不留半屏空白。</summary>
+        Private Sub LayoutQuizPage()
+            If pnlQuiz Is Nothing OrElse pnlQuizCard Is Nothing Then Return
+            Dim w As Integer = pnlQuiz.ClientSize.Width
+            Dim h As Integer = pnlQuiz.ClientSize.Height
+            ' 内容限制在舒适宽度内并居中：太宽会显得空旷，太窄会挤
+            Dim cw As Integer = Math.Min(Math.Max(420, w - 48), 920)
+            Dim ch As Integer = Math.Min(Math.Max(250, h - 88), 440)
+            Dim left As Integer = Math.Max(24, (w - cw) \ 2)
+            Dim top As Integer = Math.Max(56, 62 + (h - 88 - ch) \ 2)
+            pnlQuizCard.SetBounds(left, top, cw, ch)
+            If _btnModeZh2En IsNot Nothing Then
+                _btnModeZh2En.Location = New Point(Math.Max(120, w - 112), 20)
+                _btnModeEn2Zh.Location = New Point(Math.Max(20, w - 204), 20)
+            End If
+        End Sub
+
+        Private Sub QuizCard_Paint(sender As Object, e As PaintEventArgs)
+            Dim p As Panel = TryCast(sender, Panel)
+            If p Is Nothing Then Return
+            Dim g As Graphics = e.Graphics
+            g.SmoothingMode = SmoothingMode.AntiAlias
+            Using pen As New Pen(BrandLine, 1.0F)
+                Dim path As GraphicsPath = RoundRect(New Rectangle(0, 0, p.Width - 1, p.Height - 1), 10)
+                g.DrawPath(pen, path)
+                path.Dispose()
+            End Using
+        End Sub
+
+        Private Sub QuizBar_Paint(sender As Object, e As PaintEventArgs)
+            Dim g As Graphics = e.Graphics
+            g.SmoothingMode = SmoothingMode.AntiAlias
+            Dim w As Integer = Math.Max(1, pnlQuizBar.Width)
+            Dim h As Integer = Math.Max(1, pnlQuizBar.Height)
+            Using bg As New SolidBrush(Color.FromArgb(232, 238, 237))
+                Dim path As GraphicsPath = RoundRect(New Rectangle(0, 0, w - 1, h - 1), h \ 2)
+                g.FillPath(bg, path)
+                path.Dispose()
+            End Using
+            Dim pct As Double = 0
+            If _quizWords IsNot Nothing AndAlso _quizWords.Count > 0 Then
+                pct = Math.Min(1.0, CDbl(_quizIndex) / _quizWords.Count)
+            End If
+            If pct > 0 Then
+                Dim fw As Integer = Math.Max(h, CInt(w * pct))
+                Using fg As New SolidBrush(BrandTeal)
+                    Dim path As GraphicsPath = RoundRect(New Rectangle(0, 0, fw - 1, h - 1), h \ 2)
+                    g.FillPath(fg, path)
+                    path.Dispose()
+                End Using
+            End If
         End Sub
 
         Private Sub btnMode_Click(sender As Object, e As EventArgs)
             _quizMode = If(sender Is _btnModeZh2En, "zh2en", "en2zh")
-            _btnModeEn2Zh.BackColor = If(_quizMode = "en2zh", NavInk, Color.White)
-            _btnModeEn2Zh.ForeColor = If(_quizMode = "en2zh", Color.White, NavInk)
-            _btnModeZh2En.BackColor = If(_quizMode = "zh2en", NavInk, Color.White)
-            _btnModeZh2En.ForeColor = If(_quizMode = "zh2en", Color.White, NavInk)
+            StyleModeButtons()
             ResetQuiz()
+        End Sub
+
+        Private Sub StyleModeButtons()
+            Dim idle As Color = Color.FromArgb(246, 248, 247)
+            _btnModeEn2Zh.BackColor = If(_quizMode = "en2zh", BrandTeal, idle)
+            _btnModeEn2Zh.ForeColor = If(_quizMode = "en2zh", Color.White, BrandInk)
+            _btnModeZh2En.BackColor = If(_quizMode = "zh2en", BrandTeal, idle)
+            _btnModeZh2En.ForeColor = If(_quizMode = "zh2en", Color.White, BrandInk)
         End Sub
 
         Private Sub ResetQuiz()
@@ -497,15 +572,19 @@ Namespace DictionaryClient
             _quizAnswered = False
             lblQuizQuestion.Text = "点击「开始测验」从生词本抽题"
             lblQuizFeedback.Text = ""
-            lblQuizFeedback.BackColor = Color.Transparent
-            lblQuizProgress.Text = "进度 0 / 0"
+            lblQuizProgress.Text = "第 0 / 0 题"
             lblQuizScore.Text = "得分 0"
-            For Each b As Button In _quizOptions
+            For i As Integer = 0 To 3
+                Dim b As Button = _quizOptions(i)
                 b.Text = ""
+                b.Tag = i
                 b.Enabled = False
+                b.BackColor = Color.White
+                b.ForeColor = BrandInk
             Next
             _btnQuizStart.Enabled = True
             _btnQuizNext.Enabled = False
+            If pnlQuizBar IsNot Nothing Then pnlQuizBar.Invalidate()
         End Sub
 
         Private Sub StartQuiz()
@@ -544,13 +623,15 @@ Namespace DictionaryClient
             If _quizIndex >= _quizWords.Count Then
                 lblQuizQuestion.Text = "测验完成！得分 " & _quizScore.ToString() & " / " & _quizWords.Count.ToString()
                 lblQuizFeedback.Text = "答错的词已回到复习盒第 1 天，明天再见。"
-                lblQuizFeedback.BackColor = AccentLight
+                lblQuizFeedback.BackColor = GoodColor
                 For Each b As Button In _quizOptions
                     b.Enabled = False
                     b.Text = ""
                 Next
+                lblQuizProgress.Text = "第 " & _quizWords.Count.ToString() & " / " & _quizWords.Count.ToString() & " 题"
                 _btnQuizNext.Enabled = False
                 _btnQuizStart.Enabled = True
+                If pnlQuizBar IsNot Nothing Then pnlQuizBar.Invalidate()
                 Return
             End If
 
@@ -582,17 +663,22 @@ Namespace DictionaryClient
                 options(j) = t
             Next
 
+            Dim letters As String = "ABCD"
             For i As Integer = 0 To 3
-                _quizOptions(i).Text = Truncate(options(i), 26)
-                _quizOptions(i).Enabled = True
-                _quizOptions(i).BackColor = Color.White
+                Dim b As Button = _quizOptions(i)
+                b.Tag = options(i)
+                b.Text = letters(i) & "    " & Truncate(options(i), 30)
+                b.Enabled = True
+                b.BackColor = Color.White
+                b.ForeColor = BrandInk
             Next
             lblQuizFeedback.Text = ""
-            lblQuizFeedback.BackColor = Color.Transparent
-            lblQuizProgress.Text = "进度 " & (_quizIndex + 1).ToString() & " / " & _quizWords.Count.ToString()
+            lblQuizFeedback.BackColor = Color.White
+            lblQuizProgress.Text = "第 " & (_quizIndex + 1).ToString() & " / " & _quizWords.Count.ToString() & " 题"
             lblQuizScore.Text = "得分 " & _quizScore.ToString()
             _quizAnswered = False
             _btnQuizNext.Enabled = False
+            If pnlQuizBar IsNot Nothing Then pnlQuizBar.Invalidate()
         End Sub
 
         Private Shared Function Truncate(s As String, maxLen As Integer) As String
@@ -606,22 +692,31 @@ Namespace DictionaryClient
             If _quizAnswered Then Return
             Dim b As Button = TryCast(sender, Button)
             If b Is Nothing Then Return
-            Dim picked As String = b.Text.TrimEnd("…"c)
-            Dim correct As Boolean = (picked = Truncate(_quizCorrectWord, 26).TrimEnd("…"c) OrElse
-                                      b.Text = Truncate(_quizCorrectWord, 26))
+            Dim picked As String = CStr(b.Tag)
+            Dim correct As Boolean = (picked = _quizCorrectWord)
             _quizAnswered = True
 
             If correct Then _quizScore += 1
             lblQuizScore.Text = "得分 " & _quizScore.ToString()
-            lblQuizFeedback.Text = If(correct, "✔ 答对了！复习盒升级", "✘ 答错了，明天再练一次")
+            lblQuizFeedback.Text = If(correct, "答对了，复习盒升级", "答错了，明天再练一次")
+            lblQuizFeedback.ForeColor = If(correct, GoodFill, BadFill)
             FlashFeedback(correct)
+
+            For i As Integer = 0 To 3
+                Dim opt As Button = _quizOptions(i)
+                opt.Enabled = False
+                If CStr(opt.Tag) = _quizCorrectWord Then
+                    opt.BackColor = GoodFill
+                    opt.ForeColor = Color.White
+                ElseIf opt Is b Then
+                    opt.BackColor = BadFill
+                    opt.ForeColor = Color.White
+                End If
+            Next
 
             Dim word As String = _quizWords(_quizIndex)(0)
             TcpHelper.Send("STUDYREVIEW" & ControlChars.Tab & _username & ControlChars.Tab &
                            word & ControlChars.Tab & If(correct, "1", "0"))
-            For Each opt As Button In _quizOptions
-                opt.Enabled = False
-            Next
             _btnQuizNext.Enabled = True
         End Sub
 
@@ -644,11 +739,11 @@ Namespace DictionaryClient
             _flashStep += 1
             If _flashStep >= 8 Then
                 _flashAnim.Stop()
-                lblQuizFeedback.BackColor = Color.Transparent
+                lblQuizFeedback.BackColor = Color.White
                 Return
             End If
             Dim alpha As Integer = Math.Max(0, 255 - _flashStep * 30)
-            Dim baseColor As Color = If(lblQuizFeedback.Text.StartsWith("✔"), GoodColor, BadColor)
+            Dim baseColor As Color = If(lblQuizFeedback.ForeColor = GoodFill, GoodColor, BadColor)
             lblQuizFeedback.BackColor = Color.FromArgb(alpha, baseColor.R, baseColor.G, baseColor.B)
         End Sub
 
@@ -660,139 +755,38 @@ Namespace DictionaryClient
             ShowPage("quiz")
         End Sub
 
-        Private Sub navStats_Click(sender As Object, e As EventArgs)
-            ShowPage("stats")
-        End Sub
+        ' ==================== 词库页工具（导入 / 导出 / 备份） ====================
 
-        ' ==================== 统计看板 ====================
+        ''' <summary>
+        ''' 统计页已去掉（学习日志本身就带频次）。原来放在统计页的三个工具按钮，
+        ''' 移到词库页底部，跟「我的词库」放在一起更符合直觉。
+        ''' </summary>
+        Private Sub CreateDictTools()
+            If pnlDict Is Nothing Then Return
 
-        Private Sub CreateStatsPage()
-            pnlStats = MakePagePanel()
+            lblDictHint.Text = "双击词条查词 · 个人词库仅你可见"
+            lblDictHint.Location = New Point(104, 470)
 
-            ' 顶部四个指标卡（页面标题由主窗体头部统一显示，不再重复）
-            lblStatTotal = MakeMetric("累计查询", 24)
-            lblStatUnique = MakeMetric("独立词数", 190)
-            lblStatPersonal = MakeMetric("生词本", 356)
-            lblStatToday = MakeMetric("今日查询", 522)
-
-            ' 左侧：高频词表格，铺满可用宽度的 58%，无老式边框
-            dgvStats = New DataGridView()
-            dgvStats.Location = New Point(24, 122)
-            dgvStats.Size = New Size(390, 320)
-            dgvStats.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left
-            dgvStats.BackgroundColor = Color.White
-            dgvStats.BorderStyle = BorderStyle.None
-            dgvStats.AllowUserToAddRows = False
-            dgvStats.RowHeadersVisible = False
-            dgvStats.ReadOnly = True
-            dgvStats.Font = New Font("Microsoft YaHei", 9.5!)
-            dgvStats.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing
-            dgvStats.Columns.Add("colTopWord", "高频词")
-            dgvStats.Columns.Add("colTopCount", "次数")
-            dgvStats.Columns.Add("colTopDate", "最后查询")
-            dgvStats.Columns(0).Width = 130
-            dgvStats.Columns(1).Width = 80
-            dgvStats.Columns(2).AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill
-            pnlStats.Controls.Add(dgvStats)
-
-            ' 右侧：柱状图卡，贴合右边缘
-            pnlChart = New Panel()
-            pnlChart.Location = New Point(430, 122)
-            pnlChart.Size = New Size(266, 320)
-            pnlChart.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Right
-            pnlChart.BackColor = Color.FromArgb(248, 246, 240)
-            AddHandler pnlChart.Paint, AddressOf Chart_Paint
-            pnlStats.Controls.Add(pnlChart)
-
-            _btnExport = MakeButton("导出 CSV", 24, 456, 104, 32, False)
-            _btnImport = MakeButton("导入词库", 138, 456, 104, 32, False)
-            _btnBackup = MakeButton("备份数据", 252, 456, 104, 32, False)
-            AddHandler _btnExport.Click, AddressOf btnExport_Click
+            _btnImport = MakeFlatButton("导入", 348, 464, 78, 30, False)
+            _btnImport.Anchor = AnchorStyles.Bottom Or AnchorStyles.Left
             AddHandler _btnImport.Click, AddressOf btnImport_Click
+            pnlDict.Controls.Add(_btnImport)
+            _btnImport.BringToFront()
+
+            _btnExport = MakeFlatButton("导出", 434, 464, 78, 30, False)
+            _btnExport.Anchor = AnchorStyles.Bottom Or AnchorStyles.Left
+            AddHandler _btnExport.Click, AddressOf btnExport_Click
+            pnlDict.Controls.Add(_btnExport)
+            _btnExport.BringToFront()
+
+            _btnBackup = MakeFlatButton("备份", 520, 464, 78, 30, False)
+            _btnBackup.Anchor = AnchorStyles.Bottom Or AnchorStyles.Left
             AddHandler _btnBackup.Click, AddressOf btnBackup_Click
-            pnlStats.Controls.Add(_btnExport)
-            pnlStats.Controls.Add(_btnImport)
-            pnlStats.Controls.Add(_btnBackup)
+            pnlDict.Controls.Add(_btnBackup)
+            _btnBackup.BringToFront()
         End Sub
 
-        Private Function MakeMetric(label As String, x As Integer) As Label
-            Dim card As New Panel()
-            card.Location = New Point(x, 20)
-            card.Size = New Size(150, 82)
-            card.BackColor = Color.FromArgb(248, 246, 240)
-            pnlStats.Controls.Add(card)
-
-            Dim cap As New Label()
-            cap.Text = label
-            cap.Font = New Font("Microsoft YaHei", 9.5!)
-            cap.ForeColor = Muted
-            cap.Location = New Point(14, 12)
-            cap.AutoSize = True
-            card.Controls.Add(cap)
-
-            Dim value As New Label()
-            value.Text = "0"
-            value.Font = New Font("Microsoft YaHei", 20.0!, FontStyle.Bold)
-            value.ForeColor = BrandInk
-            value.Location = New Point(14, 36)
-            value.AutoSize = True
-            card.Controls.Add(value)
-            Return value
-        End Function
-
-        Private Sub LoadStats()
-            Dim lines As List(Of String) = TcpHelper.Send("STATS" & ControlChars.Tab & _username)
-            If lines.Count = 0 OrElse lines(0).StartsWith("ERR", StringComparison.OrdinalIgnoreCase) Then
-                Return
-            End If
-            Dim p As String() = lines(0).Split(ControlChars.Tab)
-            lblStatTotal.Text = F(p, 1)
-            lblStatUnique.Text = F(p, 2)
-            lblStatPersonal.Text = F(p, 3)
-            lblStatToday.Text = F(p, 4)
-
-            _chartRows.Clear()
-            dgvStats.Rows.Clear()
-            For Each line As String In lines
-                If line.StartsWith("TOP" & ControlChars.Tab, StringComparison.OrdinalIgnoreCase) Then
-                    Dim t As String() = line.Split(ControlChars.Tab)
-                    Dim w As String = F(t, 1)
-                    Dim c As String = F(t, 2)
-                    dgvStats.Rows.Add(w, c, F(t, 3))
-                    _chartRows.Add(New String() {w, c})
-                End If
-            Next
-            pnlChart.Invalidate()
-        End Sub
-
-        Private Sub Chart_Paint(sender As Object, e As PaintEventArgs)
-            Dim g As Graphics = e.Graphics
-            g.Clear(Color.FromArgb(248, 246, 240))
-            Dim titleFont As New Font("Microsoft YaHei", 9.5!)
-            g.DrawString("高频词 TOP 10", titleFont, New SolidBrush(BrandInk), 14, 12)
-            g.DrawLine(New Pen(BrandLine, 1.0!), 14, 34, 250, 34)
-            If _chartRows.Count = 0 Then
-                g.DrawString("还没有查询记录，查几个词后这里会显示热词分布",
-                             titleFont, New SolidBrush(Muted), 14, 130)
-                Return
-            End If
-            Dim max As Integer = 1
-            For Each r As String() In _chartRows
-                max = Math.Max(max, IntTry(r, 1))
-            Next
-            Dim barW As Integer = 18
-            Dim gap As Integer = 5
-            Dim startX As Integer = 12
-            For i As Integer = 0 To _chartRows.Count - 1
-                Dim h As Integer = CInt(220 * IntTry(_chartRows(i), 1) / max)
-                Dim x As Integer = startX + i * (barW + gap)
-                Dim y As Integer = 290 - h
-                g.FillRectangle(New SolidBrush(BrandTeal), x, y, barW, h)
-                g.DrawString(_chartRows(i)(0), titleFont, New SolidBrush(Muted), x - 2, 294)
-            Next
-        End Sub
-
-        ' ==================== 导入 / 导出 / 备份 / 朗读 ====================
+        ' ==================== 朗读 ====================
 
         Private Sub CreateUtilityButtons()
             _btnSpeak = MakeButton("朗读", 24, 496, 72, 26, False)
@@ -813,6 +807,8 @@ Namespace DictionaryClient
                                 MessageBoxButtons.OK, MessageBoxIcon.Information)
             End Try
         End Sub
+
+        ' ==================== 导入 / 导出 / 备份 ====================
 
         Private Sub btnExport_Click(sender As Object, e As EventArgs)
             Dim dlg As New SaveFileDialog()
@@ -872,7 +868,7 @@ Namespace DictionaryClient
                 Next
                 MessageBox.Show("导入完成：成功 " & ok.ToString() & " 条，失败 " & fail.ToString() & " 条。",
                                 "导入结果", MessageBoxButtons.OK, MessageBoxIcon.Information)
-                LoadStudy()
+                LoadDict()
             Catch ex As Exception
                 MessageBox.Show("导入失败：" & ex.Message, "导入",
                                 MessageBoxButtons.OK, MessageBoxIcon.Warning)

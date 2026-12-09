@@ -1,4 +1,4 @@
-﻿Imports System
+Imports System
 Imports System.Collections.Generic
 Imports System.Windows.Forms
 
@@ -41,10 +41,10 @@ Namespace DictionaryClient
 
         ' 莫兰迪色系
         Private ReadOnly NavInk As System.Drawing.Color = BrandInk
-        Private ReadOnly NavIdle As System.Drawing.Color = System.Drawing.Color.FromArgb(196, 201, 199)
-        Private ReadOnly Gold As System.Drawing.Color = BrandGold
+        Private ReadOnly NavIdle As System.Drawing.Color = NavText
+        Private ReadOnly Gold As System.Drawing.Color = BrandCoral
         Private ReadOnly White As System.Drawing.Color = System.Drawing.Color.White
-        Private ReadOnly Muted As System.Drawing.Color = System.Drawing.Color.FromArgb(138, 143, 140)
+        Private ReadOnly Muted As System.Drawing.Color = System.Drawing.Color.FromArgb(118, 135, 143)
 
         ''' <summary>查词结果的轻量视图模型。</summary>
         Private Class EntryView
@@ -139,7 +139,7 @@ Namespace DictionaryClient
                 _btnFilter.Text = "筛选"
                 _btnFilter.Size = New System.Drawing.Size(64, 27)
                 _btnFilter.Location = New System.Drawing.Point(556, 25)
-                _btnFilter.BackColor = NavInk
+                _btnFilter.BackColor = BrandTeal
                 _btnFilter.ForeColor = White
                 _btnFilter.FlatStyle = FlatStyle.Flat
                 _btnFilter.FlatAppearance.BorderSize = 0
@@ -152,7 +152,7 @@ Namespace DictionaryClient
                 _btnClearFilter.Size = New System.Drawing.Size(56, 27)
                 _btnClearFilter.Location = New System.Drawing.Point(626, 25)
                 _btnClearFilter.BackColor = White
-                _btnClearFilter.ForeColor = NavInk
+                _btnClearFilter.ForeColor = BrandTealDark
                 _btnClearFilter.FlatStyle = FlatStyle.Flat
                 _btnClearFilter.FlatAppearance.BorderSize = 1
                 _btnClearFilter.Font = New System.Drawing.Font("Microsoft YaHei", 9.0!)
@@ -224,14 +224,14 @@ Namespace DictionaryClient
         ' ==================== 导航 ====================
 
         Private Sub ShowPage(page As String)
-            navQuery.BackColor = If(page = "query", NavInk, System.Drawing.Color.Transparent)
-            navDict.BackColor = If(page = "dict", NavInk, System.Drawing.Color.Transparent)
-            navLog.BackColor = If(page = "log", NavInk, System.Drawing.Color.Transparent)
-            navAbout.BackColor = If(page = "about", NavInk, System.Drawing.Color.Transparent)
-            navQuery.ForeColor = If(page = "query", White, NavIdle)
-            navDict.ForeColor = If(page = "dict", White, NavIdle)
-            navLog.ForeColor = If(page = "log", White, NavIdle)
-            navAbout.ForeColor = If(page = "about", White, NavIdle)
+            navQuery.BackColor = If(page = "query", NavActiveBack, System.Drawing.Color.Transparent)
+            navDict.BackColor = If(page = "dict", NavActiveBack, System.Drawing.Color.Transparent)
+            navLog.BackColor = If(page = "log", NavActiveBack, System.Drawing.Color.Transparent)
+            navAbout.BackColor = If(page = "about", NavActiveBack, System.Drawing.Color.Transparent)
+            navQuery.ForeColor = If(page = "query", NavActiveText, NavIdle)
+            navDict.ForeColor = If(page = "dict", NavActiveText, NavIdle)
+            navLog.ForeColor = If(page = "log", NavActiveText, NavIdle)
+            navAbout.ForeColor = If(page = "about", NavActiveText, NavIdle)
 
             HighlightStudyNav(page)
             pnlQuery.Visible = (page = "query")
@@ -263,9 +263,6 @@ Namespace DictionaryClient
                 Case "quiz"
                     lblTitle.Text = "单词测验"
                     lblSubtitle.Text = "从生词本抽题 · 答错自动回到第一轮复习"
-                Case "stats"
-                    lblTitle.Text = "学习统计"
-                    lblSubtitle.Text = "高频词、学习量与掌握度一目了然"
                 Case "exam"
                     lblTitle.Text = "备考词单"
                     lblSubtitle.Text = "四六级 / 考研 / 真题例句 · 你的专属备考词库"
@@ -275,6 +272,7 @@ Namespace DictionaryClient
             End Select
 
             LoadStudyPage(page)
+            RefreshBrandLayout()
         End Sub
 
         Private Sub navQuery_Click(sender As Object, e As EventArgs) Handles navQuery.Click

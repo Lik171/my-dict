@@ -1,4 +1,4 @@
-﻿Imports System.Windows.Forms
+Imports System.Windows.Forms
 
 Namespace DictionaryClient
 
@@ -21,10 +21,10 @@ Namespace DictionaryClient
 
         <System.Diagnostics.DebuggerStepThrough()>
         Private Sub InitializeComponent()
-            Dim navy As System.Drawing.Color = System.Drawing.Color.FromArgb(117, 134, 143)
-            Dim ink As System.Drawing.Color = System.Drawing.Color.FromArgb(74, 79, 82)
-            Dim gold As System.Drawing.Color = System.Drawing.Color.FromArgb(185, 159, 151)
-            Dim muted As System.Drawing.Color = System.Drawing.Color.FromArgb(138, 143, 140)
+            Dim navy As System.Drawing.Color = System.Drawing.Color.FromArgb(29, 74, 82)
+            Dim ink As System.Drawing.Color = System.Drawing.Color.FromArgb(40, 57, 68)
+            Dim gold As System.Drawing.Color = System.Drawing.Color.FromArgb(240, 114, 84)
+            Dim muted As System.Drawing.Color = System.Drawing.Color.FromArgb(118, 135, 143)
 
             Me.pnlLeft = New Panel()
             Me.lblBig = New Label()
@@ -73,7 +73,7 @@ Namespace DictionaryClient
             '
             Me.lblBigSub.AutoSize = True
             Me.lblBigSub.Font = New System.Drawing.Font("Segoe UI", 10.0!)
-            Me.lblBigSub.ForeColor = System.Drawing.Color.FromArgb(206, 199, 186)
+            Me.lblBigSub.ForeColor = System.Drawing.Color.FromArgb(160, 198, 194)
             Me.lblBigSub.Location = New System.Drawing.Point(40, 140)
             Me.lblBigSub.Name = "lblBigSub"
             Me.lblBigSub.Size = New System.Drawing.Size(200, 20)
@@ -82,7 +82,7 @@ Namespace DictionaryClient
             ' lblQuote
             '
             Me.lblQuote.Font = New System.Drawing.Font("Microsoft YaHei", 11.0!)
-            Me.lblQuote.ForeColor = System.Drawing.Color.FromArgb(196, 202, 198)
+            Me.lblQuote.ForeColor = System.Drawing.Color.FromArgb(196, 220, 217)
             Me.lblQuote.Location = New System.Drawing.Point(38, 300)
             Me.lblQuote.Name = "lblQuote"
             Me.lblQuote.Size = New System.Drawing.Size(210, 100)
@@ -90,7 +90,7 @@ Namespace DictionaryClient
             '
             ' pnlRight
             '
-            Me.pnlRight.BackColor = System.Drawing.Color.FromArgb(250, 249, 246)
+            Me.pnlRight.BackColor = System.Drawing.Color.FromArgb(252, 252, 250)
             Me.pnlRight.Controls.Add(Me.lblStatus)
             Me.pnlRight.Controls.Add(Me.chkRemember)
             Me.pnlRight.Controls.Add(Me.btnRegister)
@@ -203,7 +203,7 @@ Namespace DictionaryClient
             '
             ' btnLogin
             '
-            Me.btnLogin.BackColor = ink
+            Me.btnLogin.BackColor = System.Drawing.Color.FromArgb(18, 150, 139)
             Me.btnLogin.FlatAppearance.BorderSize = 0
             Me.btnLogin.FlatStyle = FlatStyle.Flat
             Me.btnLogin.Font = New System.Drawing.Font("Microsoft YaHei", 11.0!, System.Drawing.FontStyle.Bold)
