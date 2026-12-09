@@ -29,12 +29,15 @@ Namespace DictionaryServer
         ' 整个检查+下载过程加静态锁，避免多个客户端同时触发重复下载。
         Private Shared ReadOnly UpdateLock As New Object()
 
+        ' 占位符只用于判断「有没有真的配过仓库地址」；默认值直接指向作者仓库，
+        ' 避免界面上出现 YOUR_NAME/PersonalDictionary 这种必然 404 的链接。
         Private Const PlaceholderOwner As String = "YOUR_NAME"
-        Private Const PlaceholderRepo As String = "PersonalDictionary"
+        Private Const DefaultOwner As String = "Lik171"
+        Private Const DefaultRepo As String = "my-dict"
         Private Const DefaultRawBase As String = "https://raw.githubusercontent.com/" &
-                                                 PlaceholderOwner & "/" & PlaceholderRepo & "/main"
+                                                 DefaultOwner & "/" & DefaultRepo & "/main/github-repo"
         Private Const DefaultIssuesBase As String = "https://github.com/" &
-                                                    PlaceholderOwner & "/" & PlaceholderRepo & "/issues/new"
+                                                    DefaultOwner & "/" & DefaultRepo & "/issues/new"
         Private Const TimeoutMs As Integer = 8000
 
         Private Shared ReadOnly Utf8NoBom As New UTF8Encoding(False)

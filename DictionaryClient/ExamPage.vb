@@ -20,6 +20,11 @@ Namespace DictionaryClient
         Private _examCategory As String = "all"
         Private _examBadge As Label = Nothing
 
+        ' 浏览位置记忆：双击查完词回到词单时，仍停在原来那一段。
+        Private _examTopRow As Integer = 0
+        Private _examSelWord As String = ""
+        Private _restoreExamPos As Boolean = False
+
         Private ReadOnly ExamCategories As String() =
             {"all", "四级", "六级", "考研", "真题", "核心", "高频"}
 
@@ -116,6 +121,10 @@ Namespace DictionaryClient
             Dim b As Button = TryCast(sender, Button)
             If b Is Nothing Then Return
             _examCategory = CStr(b.Tag)
+            ' 换了分类，之前的滚动位置就没有意义了。
+            _restoreExamPos = False
+            _examTopRow = 0
+            _examSelWord = ""
             For Each btn As Button In _btnExamCats
                 Dim active As Boolean = (btn Is b)
                 btn.BackColor = If(active, BrandTeal, Color.White)
@@ -149,8 +158,42 @@ Namespace DictionaryClient
                 Dim catName As String = If(_examCategory = "all", "全部", _examCategory)
                 lblExamSummary.Text = catName & "高频实词：" & _examRows.Count &
                                       " 词 · 已剔除虚词，中文释义与真题例句直接显示在列表里"
+
+                If _restoreExamPos Then
+                    _restoreExamPos = False
+                    RestoreExamPosition()
+                End If
             Catch ex As Exception
                 lblExamSummary.Text = "备考索引载入失败：" & ex.Message
+            End Try
+        End Sub
+
+        Private Function SelectedWordOfExam() As String
+            Try
+                Dim row As DataGridViewRow = dgvExam.CurrentRow
+                If row IsNot Nothing AndAlso row.Index >= 0 AndAlso row.Index < _examRows.Count Then
+                    Return _examRows(row.Index)(0)
+                End If
+            Catch ex As Exception
+            End Try
+            Return ""
+        End Function
+
+        ''' <summary>把备考词单滚回离开时那一行，并重新选中当时的词。</summary>
+        Private Sub RestoreExamPosition()
+            Try
+                If _examRows.Count = 0 Then Return
+                Dim top As Integer = Math.Min(Math.Max(0, _examTopRow), _examRows.Count - 1)
+                If _examSelWord.Length > 0 Then
+                    For i As Integer = 0 To _examRows.Count - 1
+                        If String.Equals(_examRows(i)(0), _examSelWord, StringComparison.OrdinalIgnoreCase) Then
+                            dgvExam.CurrentCell = dgvExam.Rows(i).Cells(0)
+                            Exit For
+                        End If
+                    Next
+                End If
+                dgvExam.FirstDisplayedScrollingRowIndex = top
+            Catch ex As Exception
             End Try
         End Sub
 

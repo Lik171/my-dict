@@ -282,6 +282,10 @@ Namespace DictionaryClient
         Private Sub BuildAboutPage()
             If pnlAbout Is Nothing Then Return
 
+            ' 关于页内容比一屏略高（尤其在小屏 / 高 DPI 下），
+            ' 允许滚动，保证「社区共建」卡片始终能看到，不会被窗口底边切掉。
+            pnlAbout.AutoScroll = True
+
             lblAboutTitle.Text = BrandName
             lblAboutTitle.Font = New Font("Microsoft YaHei", 22.0!, FontStyle.Bold)
             lblAboutTitle.ForeColor = BrandInk
@@ -339,8 +343,10 @@ SkipSlogan:
             Dim th As Integer = TextRenderer.MeasureText(lblAboutBody.Text, lblAboutBody.Font,
                                                          New Size(cw, 4000),
                                                          TextFormatFlags.WordBreak).Height
-            Dim cardTop As Integer = Math.Max(96 + th + 26, CInt(h * 0.45))
-            cardTop = Math.Min(cardTop, h - 150)
+            ' 卡片紧跟在说明文字下面，不再用「页面高度的百分比」估位置，
+            ' 这样无论窗口多高多宽都不会压到正文。
+            Dim cardTop As Integer = 96 + th + 22
+            lblAboutBody.Height = th
 
             If lblAboutTitle IsNot Nothing Then lblAboutTitle.Left = left + 2
             For Each c As Control In pnlAbout.Controls
@@ -348,11 +354,10 @@ SkipSlogan:
             Next
             lblAboutBody.Left = left + 2
             lblAboutBody.Width = cw
-            lblAboutBody.Height = Math.Max(90, cardTop - 110)
 
             If _pnlAboutCommunity IsNot Nothing Then
                 ' 卡片贴合内容高度，不再拉到页面底部留一大片空白
-                _pnlAboutCommunity.SetBounds(left, cardTop, cw, 192)
+                _pnlAboutCommunity.SetBounds(left, cardTop, cw, 204)
             End If
         End Sub
 
@@ -362,9 +367,8 @@ SkipSlogan:
             Dim card As New Panel()
             card.Name = "pnlAboutCommunity"
             card.Location = New Point(28, 292)
-            card.Size = New Size(pnlAbout.ClientSize.Width - 56, 192)
-            card.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or
-                          AnchorStyles.Left Or AnchorStyles.Right
+            card.Size = New Size(pnlAbout.ClientSize.Width - 56, 204)
+            card.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
             card.BackColor = Color.White
             AddHandler card.Paint, AddressOf CommunityCard_Paint
             pnlAbout.Controls.Add(card)
@@ -379,33 +383,29 @@ SkipSlogan:
             card.Controls.Add(head)
 
             Dim desc As New Label()
-            desc.Text = "查不到的词、词条纠错、功能建议，都可以在 GitHub Issues 里提交，作者会逐条回复；" &
-                        "合并进公共词库后，点「检查词库更新」即可拉到本地。"
+            desc.Text = "不用注册 GitHub，也不用打开邮箱。点「给作者留言」，填完直接发到作者的服务器上，" &
+                        "作者在自己的服务端就能看到并回复；留言合并进公共词库后，点「检查词库更新」即可拉到本地。"
             desc.Font = New Font("Microsoft YaHei", 9.5!)
             desc.ForeColor = Color.FromArgb(104, 120, 128)
-            desc.Location = New Point(20, 44)
-            desc.Size = New Size(card.Width - 40, 40)
+            desc.Location = New Point(20, 42)
+            desc.Size = New Size(card.Width - 40, 48)
             desc.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
             card.Controls.Add(desc)
 
-            Dim btnSubmit As Button = MakeFlatButton("投稿新词", 20, 92, 108, 34, True)
+            Dim btnFeedback As Button = MakeFlatButton("给作者留言", 20, 92, 120, 34, True)
+            AddHandler btnFeedback.Click, AddressOf btnAboutFeedback_Click
+            card.Controls.Add(btnFeedback)
+
+            Dim btnSubmit As Button = MakeFlatButton("投稿新词", 152, 92, 108, 34, False)
             AddHandler btnSubmit.Click, AddressOf btnAboutSubmit_Click
             card.Controls.Add(btnSubmit)
 
-            Dim btnIssues As Button = MakeFlatButton("反馈 / 提建议", 138, 92, 124, 34, False)
-            AddHandler btnIssues.Click, AddressOf btnAboutIssues_Click
-            card.Controls.Add(btnIssues)
-
-            Dim btnCopy As Button = MakeFlatButton("复制仓库地址", 272, 92, 120, 34, False)
-            AddHandler btnCopy.Click, AddressOf btnAboutCopy_Click
-            card.Controls.Add(btnCopy)
-
-            ' 「检查词库更新」按钮原本在页面底部，这里收进卡片，避免孤零零挂着。
+            ' 「检查词库更新」靠右放，和左侧两个主动作拉开，卡片两头都不会空。
             If _btnCheckUpdate IsNot Nothing Then
                 _btnCheckUpdate.Text = "检查词库更新"
                 _btnCheckUpdate.Size = New Size(126, 34)
-                _btnCheckUpdate.Location = New Point(402, 92)
-                _btnCheckUpdate.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+                _btnCheckUpdate.Location = New Point(Math.Max(272, card.Width - 146), 94)
+                _btnCheckUpdate.Anchor = AnchorStyles.Top Or AnchorStyles.Right
                 _btnCheckUpdate.BackColor = BrandCoral
                 _btnCheckUpdate.ForeColor = Color.White
                 _btnCheckUpdate.FlatAppearance.BorderSize = 0
@@ -416,17 +416,17 @@ SkipSlogan:
 
             _lblRepoLine = New Label()
             _lblRepoLine.Name = "lblRepoLine"
-            _lblRepoLine.Text = "仓库：" & RepoUrl
+            _lblRepoLine.Text = "作者 " & BrandAuthor & "　·　项目主页 github.com/Lik171/my-dict"
             _lblRepoLine.Font = New Font("Segoe UI", 9.0!)
             _lblRepoLine.ForeColor = BrandTealDark
             _lblRepoLine.AutoSize = True
             _lblRepoLine.Cursor = Cursors.Hand
-            _lblRepoLine.Location = New Point(20, 162)
-            AddHandler _lblRepoLine.Click, AddressOf btnAboutIssues_Click
+            _lblRepoLine.Location = New Point(20, 170)
+            AddHandler _lblRepoLine.Click, AddressOf btnAboutRepo_Click
             card.Controls.Add(_lblRepoLine)
 
             If _lblUpdateStatus IsNot Nothing Then
-                _lblUpdateStatus.Location = New Point(20, 134)
+                _lblUpdateStatus.Location = New Point(20, 138)
                 _lblUpdateStatus.Size = New Size(Math.Max(120, card.Width - 40), 22)
                 _lblUpdateStatus.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
                 _lblUpdateStatus.Text = "断网不影响查词，更新失败会自动降级。"
@@ -485,14 +485,6 @@ SkipSlogan:
             Return b
         End Function
 
-        Private Function IssuesUrl() As String
-            If Not String.IsNullOrWhiteSpace(_issueBase) AndAlso
-               _issueBase.IndexOf("/issues/new", StringComparison.OrdinalIgnoreCase) > 0 Then
-                Return _issueBase.Substring(0, _issueBase.IndexOf("/issues/new", StringComparison.OrdinalIgnoreCase)) & "/issues"
-            End If
-            Return RepoUrl & "/issues"
-        End Function
-
         Private Sub OpenExternal(url As String)
             Try
                 System.Diagnostics.Process.Start(url)
@@ -502,45 +494,41 @@ SkipSlogan:
             End Try
         End Sub
 
-        ''' <summary>投稿：带预填字段的 Issue 模板。</summary>
+        ''' <summary>通用留言：类型可选，标题留空由用户自己填。</summary>
+        Private Sub btnAboutFeedback_Click(sender As Object, e As EventArgs)
+            Using dlg As New frmFeedback(_username, "使用问题", "", "")
+                dlg.ShowDialog(Me)
+            End Using
+        End Sub
+
+        ''' <summary>
+        ''' 投稿新词：带上查词页当前的单词，正文预填好模板，
+        ''' 用户只需要补释义，点发送就直达作者，全程不离开系统。
+        ''' </summary>
         Private Sub btnAboutSubmit_Click(sender As Object, e As EventArgs)
             Dim word As String = txtWord.Text.Trim()
-            Dim title As String = If(word.Length > 0, "[词条投稿] " & word, "[词条投稿] ")
+            Dim title As String = If(word.Length > 0, "[词条投稿] " & word, "")
             Dim body As New Text.StringBuilder()
-            body.AppendLine("### 词条信息")
+            If word.Length > 0 Then
+                body.AppendLine("单词：" & word)
+            Else
+                body.AppendLine("单词：")
+            End If
+            body.AppendLine("音标：")
+            body.AppendLine("中文释义：")
+            body.AppendLine("英文释义：")
+            body.AppendLine("例句：")
             body.AppendLine()
-            body.AppendLine("- **单词 / 词条**：" & word)
-            body.AppendLine("- **音标**：")
-            body.AppendLine("- **中文释义**：")
-            body.AppendLine("- **英文释义**：")
-            body.AppendLine("- **词组搭配**：")
-            body.AppendLine("- **例句**：")
-            body.AppendLine()
-            body.AppendLine("### 备注")
-            body.AppendLine("提交人：" & _username & "　提交时间：" & DateTime.Now.ToString("yyyy-MM-dd HH:mm"))
+            body.AppendLine("（补完上面的空就行，不用管格式）")
 
-            Dim baseUrl As String = _issueBase
-            If String.IsNullOrWhiteSpace(baseUrl) Then baseUrl = RepoUrl & "/issues/new"
-            Dim url As String = baseUrl &
-                "?title=" & Uri.EscapeDataString(title) &
-                "&body=" & Uri.EscapeDataString(body.ToString()) &
-                "&labels=" & Uri.EscapeDataString("word-request")
-            OpenExternal(url)
+            Using dlg As New frmFeedback(_username, "投稿新词", title, body.ToString())
+                dlg.ShowDialog(Me)
+            End Using
         End Sub
 
-        Private Sub btnAboutIssues_Click(sender As Object, e As EventArgs)
-            OpenExternal(IssuesUrl())
-        End Sub
-
-        Private Sub btnAboutCopy_Click(sender As Object, e As EventArgs)
-            Try
-                Clipboard.SetText(RepoUrl)
-                MessageBox.Show("仓库地址已复制：" & Environment.NewLine & RepoUrl,
-                                "复制成功", MessageBoxButtons.OK, MessageBoxIcon.Information)
-            Catch ex As Exception
-                MessageBox.Show("复制失败：" & ex.Message, "复制",
-                                MessageBoxButtons.OK, MessageBoxIcon.Information)
-            End Try
+        ''' <summary>项目主页：GitHub 只是作者的作品展示，不是使用系统的必经步骤。</summary>
+        Private Sub btnAboutRepo_Click(sender As Object, e As EventArgs)
+            OpenExternal(RepoUrl)
         End Sub
 
     End Class

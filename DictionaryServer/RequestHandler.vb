@@ -264,6 +264,23 @@ Namespace DictionaryServer
                             response.Add("ENDDATES")
                         End If
 
+                    Case "FEEDBACK"
+                        ' FEEDBACK<TAB>用户名<TAB>类型<TAB>标题<TAB>base64(正文)<TAB>联系方式
+                        ' 站内留言：客户端填完直接发过来，服务端落到 data\feedback.txt。
+                        ' 正文用 base64 传输，避免换行和制表符破坏协议分列。
+                        If parts.Length < 5 Then
+                            response.Add("ERR 请求格式错误")
+                        Else
+                            Dim body As String = ""
+                            Try
+                                body = Encoding.UTF8.GetString(Convert.FromBase64String(parts(4)))
+                            Catch ex As Exception
+                                body = parts(4)
+                            End Try
+                            Dim contact As String = If(parts.Length > 5, parts(5), "")
+                            response.Add(_store.AddFeedback(parts(1), parts(2), parts(3), body, contact))
+                        End If
+
                     Case "PING"
                         response.Add("OK PONG")
 

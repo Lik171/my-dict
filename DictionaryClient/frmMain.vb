@@ -39,6 +39,16 @@ Namespace DictionaryClient
         Private _repoConfigured As Boolean = False
         Private _issueBase As String = ""
 
+        ' 列表浏览位置记忆：从词条详情返回时回到原来那一行，
+        ' 而不是把用户扔回列表顶部重新找。
+        Private _currentPage As String = ""
+        Private _dictTopRow As Integer = 0
+        Private _dictSelWord As String = ""
+        Private _restoreDictPos As Boolean = False
+        Private _logTopRow As Integer = 0
+        Private _logSelWord As String = ""
+        Private _restoreLogPos As Boolean = False
+
         ' 莫兰迪色系
         Private ReadOnly NavInk As System.Drawing.Color = BrandInk
         Private ReadOnly NavIdle As System.Drawing.Color = NavText
@@ -224,6 +234,24 @@ Namespace DictionaryClient
         ' ==================== 导航 ====================
 
         Private Sub ShowPage(page As String)
+            ' 离开列表页前记下滚动位置与当前行，回来时原地复原。
+            If page <> _currentPage Then
+                If _currentPage = "dict" Then
+                    _dictTopRow = CurrentTopRow(dgvDict)
+                    _dictSelWord = SelectedWordOfDict()
+                ElseIf _currentPage = "log" Then
+                    _logTopRow = CurrentTopRow(dgvLogs)
+                    _logSelWord = SelectedWordOfLogs()
+                ElseIf _currentPage = "exam" Then
+                    _examTopRow = CurrentTopRow(dgvExam)
+                    _examSelWord = SelectedWordOfExam()
+                End If
+                _restoreDictPos = (page = "dict" AndAlso (_dictTopRow > 0 OrElse _dictSelWord.Length > 0))
+                _restoreLogPos = (page = "log" AndAlso (_logTopRow > 0 OrElse _logSelWord.Length > 0))
+                _restoreExamPos = (page = "exam" AndAlso (_examTopRow > 0 OrElse _examSelWord.Length > 0))
+                _currentPage = page
+            End If
+
             navQuery.BackColor = If(page = "query", NavActiveBack, System.Drawing.Color.Transparent)
             navDict.BackColor = If(page = "dict", NavActiveBack, System.Drawing.Color.Transparent)
             navLog.BackColor = If(page = "log", NavActiveBack, System.Drawing.Color.Transparent)
@@ -506,52 +534,27 @@ Namespace DictionaryClient
             End If
         End Sub
 
-        ' ==================== 社区共建（一期 MVP） ====================
+        ' ==================== 站内反馈 ====================
 
         ''' <summary>
-        ''' 投稿：拼出预填 Issue 链接，交给系统默认浏览器打开。
-        ''' 不需要 Token、不需要调用 API —— 用户只需在 GitHub 页面点「Submit」。
+        ''' 查不到词时的投稿入口：直接在系统里填表发给作者，不再跳 GitHub。
+        ''' 大部分人没有 GitHub 账号，这一步不该成为使用门槛。
         ''' </summary>
         Private Sub btnContribute_Click(sender As Object, e As EventArgs)
             Dim word As String = txtWord.Text.Trim()
-            If word.Length = 0 Then Return
+            Dim title As String = If(word.Length > 0, "[词条投稿] " & word, "")
+            Dim body As New System.Text.StringBuilder()
+            body.AppendLine("单词：" & word)
+            body.AppendLine("音标：")
+            body.AppendLine("中文释义：")
+            body.AppendLine("英文释义：")
+            body.AppendLine("例句：")
+            body.AppendLine()
+            body.AppendLine("（系统里没查到 " & word & "，补完上面的空点发送就行，不用管格式）")
 
-            If Not _repoConfigured OrElse String.IsNullOrWhiteSpace(_issueBase) Then
-                MessageBox.Show(
-                    "社区仓库尚未配置。" & Environment.NewLine & Environment.NewLine &
-                    "请在服务端设置环境变量 DICT_REPO_RAW 与 DICT_REPO_ISSUES，" &
-                    "指向你的 GitHub 仓库后重启服务端。" & Environment.NewLine &
-                    "当前词库仍可正常使用，投稿功能暂不可用。",
-                    "投稿功能未配置", MessageBoxButtons.OK, MessageBoxIcon.Information)
-                Return
-            End If
-
-            Try
-                Dim title As String = "[词条投稿] " & word
-                Dim body As New System.Text.StringBuilder()
-                body.AppendLine("### 投稿词条")
-                body.AppendLine()
-                body.AppendLine("- **单词 / 词条**：" & word)
-                body.AppendLine("- **音标**：")
-                body.AppendLine("- **中文释义**：")
-                body.AppendLine("- **英文释义**：")
-                body.AppendLine("- **词组搭配**：")
-                body.AppendLine("- **例句**：")
-                body.AppendLine()
-                body.AppendLine("### 备注")
-                body.AppendLine("提交人：" & _username & "　提交时间：" & DateTime.Now.ToString("yyyy-MM-dd HH:mm"))
-                body.AppendLine("（请补全上面的字段；维护者核对后会合并进公共词库。）")
-
-                Dim url As String = _issueBase &
-                    "?title=" & Uri.EscapeDataString(title) &
-                    "&body=" & Uri.EscapeDataString(body.ToString()) &
-                    "&labels=" & Uri.EscapeDataString("word-request")
-
-                System.Diagnostics.Process.Start(url)
-            Catch ex As Exception
-                MessageBox.Show("打开投稿页面失败：" & ex.Message, "投稿",
-                                MessageBoxButtons.OK, MessageBoxIcon.Warning)
-            End Try
+            Using dlg As New frmFeedback(_username, "投稿新词", title, body.ToString())
+                dlg.ShowDialog(Me)
+            End Using
         End Sub
 
         ''' <summary>
@@ -788,9 +791,19 @@ Namespace DictionaryClient
             Else
                 lblDictHint.Text = "全部公共词条（只读）+ 你的个人词条 · 个人词条不会修改公共词库 · 双击词条带到查词页"
             End If
+
+            ' 从词条详情返回时把列表滚回原位，别让用户从头再找一遍。
+            If _restoreDictPos Then
+                _restoreDictPos = False
+                RestoreDictPosition()
+            End If
         End Sub
 
         Private Sub txtFilter_TextChanged(sender As Object, e As EventArgs) Handles txtFilter.TextChanged
+            ' 筛选条件变了，之前的滚动位置就失效了，回到顶部重新看。
+            _restoreDictPos = False
+            _dictTopRow = 0
+            _dictSelWord = ""
             _filterTimer.Stop()
             _filterTimer.Start()
         End Sub
@@ -817,6 +830,77 @@ Namespace DictionaryClient
                 ApplyFilter()
                 e.SuppressKeyPress = True
             End If
+        End Sub
+
+        ' ==================== 浏览位置记忆 ====================
+
+        Private Shared Function CurrentTopRow(grid As DataGridView) As Integer
+            If grid Is Nothing Then Return 0
+            Try
+                Return Math.Max(0, grid.FirstDisplayedScrollingRowIndex)
+            Catch ex As Exception
+                Return 0
+            End Try
+        End Function
+
+        Private Function SelectedWordOfDict() As String
+            Try
+                Dim row As DataGridViewRow = dgvDict.CurrentRow
+                If row IsNot Nothing AndAlso row.Index >= 0 AndAlso row.Index < _viewWords.Count Then
+                    Return _viewWords(row.Index)(0)
+                End If
+            Catch ex As Exception
+            End Try
+            Return ""
+        End Function
+
+        Private Function SelectedWordOfLogs() As String
+            Try
+                Dim row As DataGridViewRow = dgvLogs.CurrentRow
+                If row IsNot Nothing AndAlso row.Index >= 0 AndAlso row.Cells.Count > 0 Then
+                    Return Convert.ToString(row.Cells(0).Value)
+                End If
+            Catch ex As Exception
+            End Try
+            Return ""
+        End Function
+
+        ''' <summary>把词库表格滚回离开时那一行，并重新选中当时的词。</summary>
+        Private Sub RestoreDictPosition()
+            Try
+                If _viewWords.Count = 0 Then Return
+                Dim top As Integer = Math.Min(Math.Max(0, _dictTopRow), _viewWords.Count - 1)
+                If _dictSelWord.Length > 0 Then
+                    For i As Integer = 0 To _viewWords.Count - 1
+                        If String.Equals(_viewWords(i)(0), _dictSelWord, StringComparison.OrdinalIgnoreCase) Then
+                            dgvDict.CurrentCell = dgvDict.Rows(i).Cells(0)
+                            Exit For
+                        End If
+                    Next
+                End If
+                dgvDict.FirstDisplayedScrollingRowIndex = top
+            Catch ex As Exception
+            End Try
+        End Sub
+
+        ''' <summary>把学习日志表格滚回离开时那一行，并重新选中当时的词。</summary>
+        Private Sub RestoreLogPosition()
+            Try
+                If dgvLogs.Rows.Count = 0 Then Return
+                Dim top As Integer = Math.Min(Math.Max(0, _logTopRow), dgvLogs.Rows.Count - 1)
+                If _logSelWord.Length > 0 Then
+                    For Each row As DataGridViewRow In dgvLogs.Rows
+                        If row.Cells.Count > 0 AndAlso
+                           String.Equals(Convert.ToString(row.Cells(0).Value), _logSelWord,
+                                         StringComparison.OrdinalIgnoreCase) Then
+                            dgvLogs.CurrentCell = row.Cells(0)
+                            Exit For
+                        End If
+                    Next
+                End If
+                dgvLogs.FirstDisplayedScrollingRowIndex = top
+            Catch ex As Exception
+            End Try
         End Sub
 
         Private Sub dgvDict_CellDoubleClick(sender As Object, e As DataGridViewCellEventArgs) Handles dgvDict.CellDoubleClick
@@ -858,6 +942,12 @@ Namespace DictionaryClient
                 "暂无日志，先查几个词试试吧。",
                 "共 " & dgvLogs.Rows.Count.ToString() &
                 " 条记录 · 按查询次数降序 · 点击任意单词即可查看完整释义")
+
+            ' 点开某个词看完详情再回来，回到原来那一行。
+            If _restoreLogPos Then
+                _restoreLogPos = False
+                RestoreLogPosition()
+            End If
         End Sub
 
         Private Sub InitLogGrid()

@@ -67,6 +67,9 @@
     <Compile Include="Branding.vb" />
     <Compile Include="ExamPage.vb" />
     <Compile Include="GoalSystem.vb" />
+    <Compile Include="frmFeedback.vb">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="frmLogin.Designer.vb">
       <DependentUpon>frmLogin.vb</DependentUpon>
     </Compile>

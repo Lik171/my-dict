@@ -18,6 +18,13 @@ tools/_richdata/
 tools/_testdata/
 *.bak
 
+# 运行期用户数据：不进版本库，避免开发时还原代码顺手把真实账号覆盖掉。
+# 首次启动由服务端自动生成（users.txt 会写入演示账号 demo / 123456）。
+data/users.txt
+data/logs.txt
+data/personal_dict.txt
+data/feedback.txt
+
 # 系统文件
 Thumbs.db
 desktop.ini

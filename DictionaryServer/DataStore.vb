@@ -235,12 +235,14 @@ Namespace DictionaryServer
         Private ReadOnly _publicPath As String
         Private ReadOnly _personalPath As String
         Private ReadOnly _logsPath As String
+        Private ReadOnly _feedbackPath As String
 
         ' 每个文件一把锁，减小锁粒度，提高并发性能。
         Private ReadOnly _usersLock As New Object()
         Private ReadOnly _publicLock As New Object()
         Private ReadOnly _personalLock As New Object()
         Private ReadOnly _logsLock As New Object()
+        Private ReadOnly _feedbackLock As New Object()
 
         ' 统一使用不带 BOM 的 UTF-8，避免首行出现 invisible 字符影响解析。
         Private Shared ReadOnly Utf8NoBom As New UTF8Encoding(False)
@@ -285,11 +287,19 @@ Namespace DictionaryServer
             _personalPath = Path.Combine(_dataDir, "personal_dict.txt")
             _logsPath = Path.Combine(_dataDir, "logs.txt")
             _examPath = Path.Combine(_dataDir, "exam_index.txt")
+            _feedbackPath = Path.Combine(_dataDir, "feedback.txt")
 
             EnsureFile(_usersPath)
             EnsureFile(_publicPath)
             EnsureFile(_personalPath)
             EnsureFile(_logsPath)
+
+            ' 账号安全网：users.txt 是运行期数据，可能被误删/回滚。
+            ' 启动时先与 users.txt.bak 合并，把备份里有、当前没有的账号补回来。
+            MergeUsersBackup()
+
+            ' 全空时写入内置演示账号，保证零配置也能登录。
+            SeedUsersIfEmpty()
 
             ' 零配置可演示：公共词库为空时自动写入内置示例词条，
             ' 用户无需手动复制任何文件即可完成查词/录入/日志全流程演示。
@@ -427,6 +437,7 @@ Namespace DictionaryServer
                     Using sw As New StreamWriter(_usersPath, True, Utf8NoBom)
                         sw.WriteLine(record)
                     End Using
+                    BackupUsers()
                     Return "OK 注册成功，欢迎 " & username
                 Catch ex As Exception
                     Return "ERR 注册失败：" & ex.Message
@@ -477,6 +488,131 @@ Namespace DictionaryServer
                     Return False
                 End Try
             End SyncLock
+        End Function
+
+        ' ==================== 账号安全网 ====================
+
+        Private ReadOnly Property UsersBackupPath As String
+            Get
+                Return _usersPath & ".bak"
+            End Get
+        End Property
+
+        ''' <summary>
+        ''' 用 users.txt.bak 做一次自愈：把备份里有、当前文件里没有的账号补回来。
+        ''' 运行期数据文件不进版本库，但仍可能被误删或被旧副本覆盖；
+        ''' 有这一步，就不会再出现「明明注册过却提示用户不存在」。
+        ''' </summary>
+        Private Sub MergeUsersBackup()
+            SyncLock _usersLock
+                Try
+                    If Not File.Exists(UsersBackupPath) Then Return
+
+                    Dim current As New List(Of String)(ReadLines(_usersPath))
+                    Dim known As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                    For Each line As String In current
+                        Dim p As String() = line.Split(ControlChars.Tab)
+                        If p.Length >= 1 AndAlso p(0).Trim().Length > 0 Then known.Add(p(0).Trim())
+                    Next
+
+                    Dim restored As Integer = 0
+                    For Each line As String In ReadLines(UsersBackupPath)
+                        Dim p As String() = line.Split(ControlChars.Tab)
+                        If p.Length < 3 Then Continue For
+                        Dim name As String = p(0).Trim()
+                        If name.Length = 0 OrElse known.Contains(name) Then Continue For
+                        current.Add(line)
+                        known.Add(name)
+                        restored += 1
+                    Next
+
+                    If restored > 0 Then
+                        File.WriteAllLines(_usersPath, current, Utf8NoBom)
+                        Console.WriteLine("[恢复] 已从 users.txt.bak 找回 {0} 个账号", restored)
+                    End If
+                Catch ex As Exception
+                    Console.WriteLine("[WARN] 合并 users.txt.bak 失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+        End Sub
+
+        ''' <summary>写入成功后把 users.txt 复制成 .bak，作为下一次自愈的来源。</summary>
+        Private Sub BackupUsers()
+            Try
+                File.Copy(_usersPath, UsersBackupPath, True)
+            Catch ex As Exception
+                Console.WriteLine("[WARN] 备份 users.txt 失败: {0}", ex.Message)
+            End Try
+        End Sub
+
+        ''' <summary>账号文件为空时写入内置演示账号，保证零配置也能登录。</summary>
+        Private Sub SeedUsersIfEmpty()
+            SyncLock _usersLock
+                Try
+                    If File.Exists(_usersPath) AndAlso New FileInfo(_usersPath).Length > 0 Then Return
+                    Dim salt As String = SecurityHelper.GenerateSalt()
+                    Dim hash As String = SecurityHelper.ComputeHash("123456", salt)
+                    Dim line As String = String.Join(ControlChars.Tab.ToString(), "demo", salt, hash)
+                    File.WriteAllText(_usersPath, line & vbCrLf, Utf8NoBom)
+                    Console.WriteLine("[初始化] users.txt 为空，已写入演示账号 demo / 123456")
+                Catch ex As Exception
+                    Console.WriteLine("[WARN] 写入演示账号失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+        End Sub
+
+        ' ==================== 站内反馈 ====================
+
+        ''' <summary>反馈落盘文件：data\feedback.txt，作者直接打开就能读。</summary>
+        Public ReadOnly Property FeedbackPath As String
+            Get
+                Return _feedbackPath
+            End Get
+        End Property
+
+        ''' <summary>
+        ''' 收下客户端发来的留言，追加到 feedback.txt。
+        ''' 整段按「头部 + 正文 + 分隔线」排版，方便作者用记事本直接看，也方便脚本解析。
+        ''' </summary>
+        Public Function AddFeedback(userName As String, kind As String, title As String,
+                                    body As String, contact As String) As String
+            Dim u As String = CleanField(userName, 40)
+            Dim k As String = CleanField(kind, 20)
+            Dim t As String = CleanField(title, 80)
+            Dim c As String = CleanField(contact, 60)
+
+            Dim b As String = If(body, "").Trim()
+            If b.Length = 0 Then Return "ERR 反馈内容为空"
+            If b.Length > 3000 Then b = b.Substring(0, 3000)
+            ' 正文保留换行，但把制表符换成空格，避免下游按列解析时错位。
+            b = b.Replace(ControlChars.Tab, " "c)
+
+            Dim sb As New StringBuilder()
+            sb.AppendLine("[" & DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") & "] 用户=" & u &
+                          "  类型=" & k & If(c.Length > 0, "  联系=" & c, "  （未留联系方式）"))
+            sb.AppendLine("标题：" & t)
+            sb.AppendLine("正文：")
+            sb.AppendLine(b)
+            sb.AppendLine("-----")
+
+            SyncLock _feedbackLock
+                Try
+                    File.AppendAllText(_feedbackPath, sb.ToString(), Utf8NoBom)
+                Catch ex As Exception
+                    Return "ERR 留言保存失败：" & ex.Message
+                End Try
+            End SyncLock
+
+            Console.WriteLine("[反馈] {0} 提交了「{1}」：{2}", u, k, t)
+            Return "OK 留言已送达作者，感谢反馈"
+        End Function
+
+        ''' <summary>去掉会破坏一行的字符（换行、制表符）并截断。</summary>
+        Private Shared Function CleanField(value As String, maxLen As Integer) As String
+            Dim v As String = If(value, "").Trim()
+            v = v.Replace(ControlChars.Tab, " "c).Replace(vbCr, " "c).Replace(vbLf, " "c)
+            If v.Length > maxLen Then v = v.Substring(0, maxLen)
+            Return v
         End Function
 
         ''' <summary>
