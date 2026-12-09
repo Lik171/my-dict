@@ -64,7 +64,8 @@
 ### 词库是活的
 
 - 查词未命中 → 「投稿新词」→ 站内填表直接发给作者，不用 GitHub、不用邮箱客户端
-- 关于页「社区共建 · 与作者交流」卡片：给作者留言 / 投稿新词 / 检查词库更新；留言经 TCP 落到服务端 `data\feedback.txt`，作者在服务端就能读到
+- 关于页「社区共建 · 与作者交流」卡片：给作者留言 / 投稿新词 / 检查词库更新；留言经 TCP 落到服务端 `data\feedback.txt`
+- 「查看留言」收件箱只对作者账号显示（`data\author.txt` 里登记的账号），普通用户看不到入口，服务端也会拒绝非作者的读取请求
 - 检查更新 → 服务端校验 UTF-8 / 6 列 / 单词非空，通过后原子替换，断网自动降级
 - 个人词库 txt/CSV 批量导入导出、四个数据文件一键备份、系统 TTS 朗读
 
@@ -126,7 +127,7 @@ D:\CS\
 └─ Deploy\                         开箱即用包（start.bat / config-github.bat / Server / Client）
 ```
 
-`data\users.txt` / `logs.txt` / `personal_dict.txt` 是运行期用户数据，不进版本库；服务端首次启动会自动生成，并保留 `users.txt.bak` 做账号自愈。
+`data\users.txt` / `logs.txt` / `personal_dict.txt` / `feedback.txt` / `author.txt` 是运行期数据，不进版本库；服务端首次启动会自动生成，并保留 `users.txt.bak` 做账号自愈。
 
 `data\dictionary.txt` 内置 14085 条词条（音标 / 中文释义 / 英文释义 / 词组搭配 / 真题例句），数据来自 ECDICT 与 CETVocabulary，生成脚本随项目附带；运行时不联网、不依赖第三方库。
 

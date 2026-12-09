@@ -99,10 +99,15 @@ Namespace DictionaryClient
             Dim first As String = If(lines.Count > 0, lines(0), "ERR 服务端无响应")
 
             If first.StartsWith("OK", StringComparison.OrdinalIgnoreCase) Then
+                ' 服务端会在第二列返回账号的规范写法（用户名不区分大小写），
+                ' 之后一切按这个写法记账，避免 lll / LLL 记成两份数据。
+                Dim p As String() = first.Split(ControlChars.Tab)
+                Dim realName As String = If(p.Length > 1 AndAlso p(1).Trim().Length > 0,
+                                            p(1).Trim(), txtUsername.Text.Trim())
                 lblStatus.ForeColor = System.Drawing.Color.FromArgb(30, 130, 60)
-                lblStatus.Text = first
-                RememberIfWanted(txtUsername.Text.Trim())
-                Dim main As New frmMain(txtUsername.Text.Trim())
+                lblStatus.Text = "登录成功，当前账号：" & realName
+                RememberIfWanted(realName)
+                Dim main As New frmMain(realName)
                 Me.Hide()
                 main.ShowDialog()
                 Me.Close()

@@ -67,8 +67,8 @@ Namespace DictionaryClient
             Me.Controls.Add(head)
 
             Dim tip As New Label()
-            tip.Text = "不用注册 GitHub，也不用打开邮箱。填完点「发送」，留言会直接送到作者的服务器上，" &
-                       "作者在自己的服务端就能收到并回复你。"
+            tip.Text = "不用注册 GitHub，也不用打开邮箱。填完点「发送」，留言会存到服务端电脑的 " &
+                       "data\feedback.txt 里，作者用作者账号登录后在「关于 → 查看留言」就能读到。"
             tip.Font = New Font("Microsoft YaHei", 9.0!)
             tip.ForeColor = Color.FromArgb(112, 130, 138)
             tip.Location = New Point(24, 52)
@@ -229,8 +229,13 @@ Namespace DictionaryClient
             If ok Then
                 lblStatus.ForeColor = Color.FromArgb(30, 140, 110)
                 lblStatus.Text = "已送达，感谢你的留言。"
-                MessageBox.Show("留言已经发到作者那边了，感谢反馈。" & Environment.NewLine &
-                                "如果留了联系方式，需要回复时作者会直接联系你。",
+                MessageBox.Show("留言已送达服务端，保存在服务端电脑的 data\feedback.txt 里。" &
+                                Environment.NewLine &
+                                "作者用作者账号登录客户端，在「关于 → 查看留言」就能看到；" &
+                                "也会在服务端控制台看到一行提示。" & Environment.NewLine &
+                                "留言不会出现在 GitHub 仓库里（那里只放代码）。" &
+                                If(contact.Length > 0, Environment.NewLine &
+                                "如果留了联系方式，作者会直接联系你。", ""),
                                 "发送成功", MessageBoxButtons.OK, MessageBoxIcon.Information)
                 Me.DialogResult = DialogResult.OK
                 Me.Close()

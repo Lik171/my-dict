@@ -24,6 +24,7 @@ data/users.txt
 data/logs.txt
 data/personal_dict.txt
 data/feedback.txt
+data/author.txt
 
 # 系统文件
 Thumbs.db

@@ -46,14 +46,19 @@ Namespace DictionaryServer
                     Case "LOGIN"
                         ' LOGIN <用户名> <密码>
                         ' 区分「用户未注册」和「密码错误」，给出可操作的提示。
+                        ' 成功后返回账号在用户表里的规范写法：用户名不区分大小写，
+                        ' 客户端用它记账，lll / LLL 就不会再变成两个「账号」。
                         If parts.Length < 3 Then
                             response.Add("ERR 请求格式错误")
-                        ElseIf Not _store.UserExists(parts(1)) Then
-                            response.Add("ERR 该用户名尚未注册，请先点击「注册」")
-                        ElseIf _store.Login(parts(1), parts(2)) Then
-                            response.Add("OK 登录成功")
                         Else
-                            response.Add("ERR 密码错误，请重新输入")
+                            Dim canonical As String = _store.FindUserName(parts(1))
+                            If canonical.Length = 0 Then
+                                response.Add("ERR 该用户名尚未注册，请先点击「注册」")
+                            ElseIf _store.Login(canonical, parts(2)) Then
+                                response.Add("OK 登录成功" & ControlChars.Tab & canonical)
+                            Else
+                                response.Add("ERR 密码错误，请重新输入")
+                            End If
                         End If
 
                     Case "QUERY"
@@ -281,6 +286,35 @@ Namespace DictionaryServer
                             response.Add(_store.AddFeedback(parts(1), parts(2), parts(3), body, contact))
                         End If
 
+                    Case "FEEDBACKLIST"
+                        ' FEEDBACKLIST<TAB>用户名<TAB>最多条数 —— 只给作者账号看。
+                        ' 普通用户拿到的是拒绝信息，避免看到别人发的留言。
+                        If parts.Length < 2 Then
+                            response.Add("ERR 请求格式错误")
+                        ElseIf Not _store.IsAuthor(parts(1)) Then
+                            response.Add("ERR 无权查看留言：留言只有作者账号能读")
+                        Else
+                            Dim limit As Integer = 50
+                            If parts.Length > 2 Then Integer.TryParse(parts(2), limit)
+                            If limit <= 0 OrElse limit > 200 Then limit = 50
+                            For Each item As String() In _store.ListFeedback(limit)
+                                response.Add(String.Join(ControlChars.Tab.ToString(),
+                                    "MSG",
+                                    B64(item(0)), B64(item(1)), B64(item(2)),
+                                    B64(item(3)), B64(item(4)), B64(item(5))))
+                            Next
+                            response.Add("ENDMSGS")
+                        End If
+
+                    Case "WHOAMI"
+                        ' WHOAMI<TAB>用户名 —— 告诉客户端「你是不是作者」，用来决定显不显示收件箱入口
+                        If parts.Length < 2 Then
+                            response.Add("ERR 请求格式错误")
+                        Else
+                            response.Add("WHOAMI" & ControlChars.Tab &
+                                         If(_store.IsAuthor(parts(1)), "1", "0"))
+                        End If
+
                     Case "PING"
                         response.Add("OK PONG")
 
@@ -320,6 +354,12 @@ Namespace DictionaryServer
             Return String.Join(ControlChars.Tab.ToString(),
                 "FOUND", e.Word, e.Phonetic, e.Chinese, e.English,
                 e.Phrases, e.Example, qr.Source)
+        End Function
+
+        ''' <summary>UTF-8 文本转 base64，用于承载含换行 / 制表符的内容。</summary>
+        Private Shared Function B64(s As String) As String
+            If String.IsNullOrEmpty(s) Then Return ""
+            Return Convert.ToBase64String(Encoding.UTF8.GetBytes(s))
         End Function
 
         ''' <summary>

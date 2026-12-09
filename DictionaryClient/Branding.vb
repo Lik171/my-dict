@@ -94,7 +94,9 @@ Namespace DictionaryClient
                 End If
                 StyleQueryDetails()
                 StyleAllGrids()
+                BuildQueryLayout()
                 BuildAboutPage()
+                EnsureBackButton()
             Catch ex As Exception
                 System.Diagnostics.Debug.WriteLine("ApplyBrand: " & ex.Message)
             End Try
@@ -222,8 +224,7 @@ Namespace DictionaryClient
 
             If _btnSpeak IsNot Nothing Then
                 _btnSpeak.Text = "朗读"
-                _btnSpeak.Location = New Point(lblWordBig.Left + 210, 30)
-                _btnSpeak.Size = New Size(72, 28)
+                _btnSpeak.Size = New Size(60, 28)
                 _btnSpeak.BackColor = BrandTealSoft
                 _btnSpeak.ForeColor = BrandTealDark
                 _btnSpeak.FlatAppearance.BorderSize = 0
@@ -327,9 +328,40 @@ SkipSlogan:
         ''' <summary>页面切换或窗口变化后重排品牌相关布局，保证按真实尺寸计算。</summary>
         Friend Sub RefreshBrandLayout()
             ArrangeNav()
+            LayoutQueryPage()
             LayoutAboutPage()
             LayoutQuizPage()
             LayoutGoalPage()
+        End Sub
+
+        ''' <summary>标题栏右上角的「← 返回」：只有从别的页面跳过来时才出现。</summary>
+        Private Sub EnsureBackButton()
+            If _btnBack IsNot Nothing OrElse pnlHeader Is Nothing Then Return
+
+            _btnBack = New Button()
+            _btnBack.Name = "btnBack"
+            _btnBack.Text = "← 返回"
+            _btnBack.Size = New Size(104, 32)
+            _btnBack.FlatStyle = FlatStyle.Flat
+            _btnBack.FlatAppearance.BorderSize = 1
+            _btnBack.FlatAppearance.BorderColor = BrandLine
+            _btnBack.FlatAppearance.MouseOverBackColor = BrandTealSoft
+            _btnBack.BackColor = Color.White
+            _btnBack.ForeColor = BrandTealDark
+            _btnBack.Font = New Font("Microsoft YaHei", 9.5!)
+            _btnBack.Cursor = Cursors.Hand
+            _btnBack.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+            _btnBack.Visible = False
+            AddHandler _btnBack.Click, Sub(s, e) GoBack()
+            pnlHeader.Controls.Add(_btnBack)
+            PositionBackButton()
+            AddHandler pnlHeader.Resize, Sub(s, e) PositionBackButton()
+        End Sub
+
+        Private Sub PositionBackButton()
+            If _btnBack Is Nothing OrElse pnlHeader Is Nothing Then Return
+            Dim x As Integer = Math.Max(120, pnlHeader.ClientSize.Width - _btnBack.Width - 24)
+            _btnBack.Location = New Point(x, 20)
         End Sub
 
         Private Sub LayoutAboutPage()
@@ -383,8 +415,9 @@ SkipSlogan:
             card.Controls.Add(head)
 
             Dim desc As New Label()
-            desc.Text = "不用注册 GitHub，也不用打开邮箱。点「给作者留言」，填完直接发到作者的服务器上，" &
-                        "作者在自己的服务端就能看到并回复；留言合并进公共词库后，点「检查词库更新」即可拉到本地。"
+            desc.Text = "不用注册 GitHub，也不用打开邮箱。点「给作者留言」，留言会存到服务端电脑的 " &
+                        "data\feedback.txt，作者用作者账号登录后在「查看留言」里读；" &
+                        "合并进公共词库后，点「检查词库更新」即可拉到本地。"
             desc.Font = New Font("Microsoft YaHei", 9.5!)
             desc.ForeColor = Color.FromArgb(104, 120, 128)
             desc.Location = New Point(20, 42)
@@ -400,11 +433,19 @@ SkipSlogan:
             AddHandler btnSubmit.Click, AddressOf btnAboutSubmit_Click
             card.Controls.Add(btnSubmit)
 
-            ' 「检查词库更新」靠右放，和左侧两个主动作拉开，卡片两头都不会空。
+            ' 作者侧：直接在自己的客户端里翻看收到的留言。
+            ' 这块只对作者账号显示，普通用户看不到入口。
+            _btnInbox = MakeFlatButton("查看留言", 272, 92, 104, 34, False)
+            _btnInbox.Visible = _isAuthor
+            _btnInbox.Enabled = _isAuthor
+            AddHandler _btnInbox.Click, AddressOf btnAboutInbox_Click
+            card.Controls.Add(_btnInbox)
+
+            ' 「检查词库更新」靠右放，和左侧几个主动作拉开，卡片两头都不会空。
             If _btnCheckUpdate IsNot Nothing Then
                 _btnCheckUpdate.Text = "检查词库更新"
                 _btnCheckUpdate.Size = New Size(126, 34)
-                _btnCheckUpdate.Location = New Point(Math.Max(272, card.Width - 146), 94)
+                _btnCheckUpdate.Location = New Point(Math.Max(388, card.Width - 146), 94)
                 _btnCheckUpdate.Anchor = AnchorStyles.Top Or AnchorStyles.Right
                 _btnCheckUpdate.BackColor = BrandCoral
                 _btnCheckUpdate.ForeColor = Color.White
@@ -529,6 +570,14 @@ SkipSlogan:
         ''' <summary>项目主页：GitHub 只是作者的作品展示，不是使用系统的必经步骤。</summary>
         Private Sub btnAboutRepo_Click(sender As Object, e As EventArgs)
             OpenExternal(RepoUrl)
+        End Sub
+
+        ''' <summary>留言收件箱：留言落在 data\feedback.txt，这里直接读回来展示（仅作者可用）。</summary>
+        Private Sub btnAboutInbox_Click(sender As Object, e As EventArgs)
+            If Not _isAuthor Then Return
+            Using dlg As New frmInbox(_username)
+                dlg.ShowDialog(Me)
+            End Using
         End Sub
 
     End Class

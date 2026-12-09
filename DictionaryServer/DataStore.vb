@@ -236,6 +236,8 @@ Namespace DictionaryServer
         Private ReadOnly _personalPath As String
         Private ReadOnly _logsPath As String
         Private ReadOnly _feedbackPath As String
+        ' 作者账号：只有这个账号能读留言，避免普通用户看到别人发的内容
+        Private ReadOnly _authorPath As String
 
         ' 每个文件一把锁，减小锁粒度，提高并发性能。
         Private ReadOnly _usersLock As New Object()
@@ -243,6 +245,7 @@ Namespace DictionaryServer
         Private ReadOnly _personalLock As New Object()
         Private ReadOnly _logsLock As New Object()
         Private ReadOnly _feedbackLock As New Object()
+        Private ReadOnly _authorLock As New Object()
 
         ' 统一使用不带 BOM 的 UTF-8，避免首行出现 invisible 字符影响解析。
         Private Shared ReadOnly Utf8NoBom As New UTF8Encoding(False)
@@ -288,6 +291,7 @@ Namespace DictionaryServer
             _logsPath = Path.Combine(_dataDir, "logs.txt")
             _examPath = Path.Combine(_dataDir, "exam_index.txt")
             _feedbackPath = Path.Combine(_dataDir, "feedback.txt")
+            _authorPath = Path.Combine(_dataDir, "author.txt")
 
             EnsureFile(_usersPath)
             EnsureFile(_publicPath)
@@ -443,6 +447,28 @@ Namespace DictionaryServer
                     Return "ERR 注册失败：" & ex.Message
                 End Try
             End SyncLock
+        End Function
+
+        ''' <summary>
+        ''' 返回账号在 users.txt 里的规范写法（用户名不区分大小写）。
+        ''' 没注册过返回空串。客户端之后一律用这个写法，避免 lll / LLL 记成两份数据。
+        ''' </summary>
+        Public Function FindUserName(username As String) As String
+            If String.IsNullOrWhiteSpace(username) Then Return ""
+            SyncLock _usersLock
+                Try
+                    For Each line As String In ReadLines(_usersPath)
+                        Dim parts As String() = line.Split(ControlChars.Tab)
+                        If parts.Length >= 1 AndAlso
+                           String.Equals(parts(0), username.Trim(), StringComparison.OrdinalIgnoreCase) Then
+                            Return parts(0).Trim()
+                        End If
+                    Next
+                Catch ex As Exception
+                    Console.WriteLine("[ERROR] 查找用户名失败: {0}", ex.Message)
+                End Try
+            End SyncLock
+            Return ""
         End Function
 
         ''' <summary>
@@ -605,6 +631,176 @@ Namespace DictionaryServer
 
             Console.WriteLine("[反馈] {0} 提交了「{1}」：{2}", u, k, t)
             Return "OK 留言已送达作者，感谢反馈"
+        End Function
+
+        ''' <summary>
+        ''' 读回留言：按写入格式切块，最新的排在最前面。
+        ''' 每项为 时间 / 用户 / 类型 / 标题 / 正文 / 联系方式。
+        ''' </summary>
+        Public Function ListFeedback(maxItems As Integer) As List(Of String())
+            Dim result As New List(Of String())()
+            If Not File.Exists(_feedbackPath) Then Return result
+
+            Dim lines As String()
+            SyncLock _feedbackLock
+                Try
+                    lines = File.ReadAllLines(_feedbackPath, Encoding.UTF8)
+                Catch ex As Exception
+                    Return result
+                End Try
+            End SyncLock
+
+            Dim blocks As New List(Of List(Of String))()
+            Dim block As New List(Of String)()
+            For Each ln As String In lines
+                If ln.Trim() = "-----" Then
+                    If block.Count > 0 Then blocks.Add(block)
+                    block = New List(Of String)()
+                Else
+                    block.Add(ln)
+                End If
+            Next
+            If block.Count > 0 Then blocks.Add(block)
+
+            For i As Integer = blocks.Count - 1 To 0 Step -1
+                If result.Count >= maxItems Then Exit For
+                Dim b As List(Of String) = blocks(i)
+                If b.Count < 2 Then Continue For
+
+                Dim time As String = ""
+                Dim user As String = ""
+                Dim kind As String = ""
+                Dim contact As String = ""
+                Dim head As String = b(0)
+                Dim rest As String = head
+                If head.StartsWith("[") Then
+                    Dim close As Integer = head.IndexOf("]"c)
+                    If close > 1 Then
+                        time = head.Substring(1, close - 1)
+                        rest = head.Substring(close + 1)
+                    End If
+                End If
+                For Each tk As String In rest.Split(New String() {"  "}, StringSplitOptions.RemoveEmptyEntries)
+                    Dim s As String = tk.Trim()
+                    If s.StartsWith("用户=") Then user = s.Substring(3).Trim()
+                    If s.StartsWith("类型=") Then kind = s.Substring(3).Trim()
+                    If s.StartsWith("联系=") Then contact = s.Substring(3).Trim()
+                Next
+
+                Dim title As String = b(1)
+                If title.StartsWith("标题：") Then title = title.Substring(3).Trim()
+
+                Dim bodyStart As Integer = 2
+                If b.Count > 2 AndAlso b(2).StartsWith("正文") Then bodyStart = 3
+                Dim body As New StringBuilder()
+                For j As Integer = bodyStart To b.Count - 1
+                    If body.Length > 0 Then body.AppendLine()
+                    body.Append(b(j))
+                Next
+
+                result.Add(New String() {time, user, kind, title, body.ToString(), contact})
+            Next
+            Return result
+        End Function
+
+        ' ==================== 作者账号（留言只给作者看） ====================
+
+        ''' <summary>
+        ''' 作者用户名，存在 data\author.txt（一行）。
+        ''' 只有这个账号能读留言，其他账号请求会被拒绝。
+        ''' </summary>
+        Public ReadOnly Property AuthorUser As String
+            Get
+                Return EnsureAuthor()
+            End Get
+        End Property
+
+        Public Function IsAuthor(userName As String) As Boolean
+            Dim u As String = If(userName, "").Trim()
+            If u.Length = 0 Then Return False
+
+            ' author.txt 可以写多行，一行一个作者账号；空文件时按规则推断一个
+            Dim authors As List(Of String) = ReadAuthors()
+            If authors.Count = 0 Then
+                Dim first As String = EnsureAuthor()
+                If first.Length = 0 Then Return False
+                authors.Add(first)
+            End If
+            For Each a As String In authors
+                If String.Equals(a, u, StringComparison.OrdinalIgnoreCase) Then Return True
+            Next
+            Return False
+        End Function
+
+        Private Function ReadAuthors() As List(Of String)
+            Dim list As New List(Of String)()
+            Try
+                If File.Exists(_authorPath) Then
+                    For Each ln As String In File.ReadAllLines(_authorPath, Encoding.UTF8)
+                        Dim t As String = ln.Trim()
+                        If t.Length > 0 AndAlso Not t.StartsWith("#") Then list.Add(t)
+                    Next
+                End If
+            Catch ex As Exception
+            End Try
+            Return list
+        End Function
+
+        ''' <summary>
+        ''' 首次运行时推断作者账号：环境变量 DICT_AUTHOR → 日志最多的账号（真正在用的人）
+        ''' → 第一个注册账号。结果写入 author.txt，想换人直接改这一行即可。
+        ''' </summary>
+        Private Function EnsureAuthor() As String
+            SyncLock _authorLock
+                Try
+                    If File.Exists(_authorPath) Then
+                        For Each ln As String In File.ReadAllLines(_authorPath, Encoding.UTF8)
+                            Dim t As String = ln.Trim()
+                            If t.Length > 0 AndAlso Not t.StartsWith("#") Then Return t
+                        Next
+                    End If
+
+                    Dim picked As String = If(Environment.GetEnvironmentVariable("DICT_AUTHOR"), "").Trim()
+
+                    If picked.Length = 0 AndAlso File.Exists(_logsPath) Then
+                        ' 日志按「用户 \t 单词 \t 次数 \t 日期」存，统计谁用得最多
+                        Dim usage As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
+                        For Each ln As String In File.ReadAllLines(_logsPath, Encoding.UTF8)
+                            Dim f As String() = ln.Split(ControlChars.Tab)
+                            If f.Length > 0 AndAlso f(0).Trim().Length > 0 Then
+                                Dim u As String = f(0).Trim()
+                                usage(u) = If(usage.ContainsKey(u), usage(u) + 1, 1)
+                            End If
+                        Next
+                        Dim best As Integer = 0
+                        For Each kv As KeyValuePair(Of String, Integer) In usage
+                            If kv.Value > best Then
+                                best = kv.Value
+                                picked = kv.Key
+                            End If
+                        Next
+                    End If
+
+                    If picked.Length = 0 AndAlso File.Exists(_usersPath) Then
+                        For Each ln As String In File.ReadAllLines(_usersPath, Encoding.UTF8)
+                            Dim f As String() = ln.Split(ControlChars.Tab)
+                            If f.Length > 0 AndAlso f(0).Trim().Length > 0 Then
+                                picked = f(0).Trim()
+                                Exit For
+                            End If
+                        Next
+                    End If
+
+                    If picked.Length > 0 Then
+                        File.WriteAllText(_authorPath, picked & Environment.NewLine, Utf8NoBom)
+                        Console.WriteLine("[INFO] 作者账号：" & picked &
+                                          "（只有这个账号能查看留言；要换人请改 data\author.txt）")
+                    End If
+                    Return picked
+                Catch ex As Exception
+                    Return ""
+                End Try
+            End SyncLock
         End Function
 
         ''' <summary>去掉会破坏一行的字符（换行、制表符）并截断。</summary>

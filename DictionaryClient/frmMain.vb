@@ -35,9 +35,16 @@ Namespace DictionaryClient
         ' 社区功能（代码创建）：查词未命中时的投稿按钮、关于页的检查更新按钮
         Private _btnContribute As Button = Nothing
         Private _btnCheckUpdate As Button = Nothing
+        Private _btnInbox As Button = Nothing
+        Private _isAuthor As Boolean = False
         Private _lblUpdateStatus As Label = Nothing
         Private _repoConfigured As Boolean = False
         Private _issueBase As String = ""
+
+        ' 页面返回栈：从词库 / 日志 / 备考点开单词后，一个按钮回到原来那一页
+        Private ReadOnly _navStack As New List(Of String)()
+        Private _suppressHistory As Boolean = False
+        Private _btnBack As Button = Nothing
 
         ' 列表浏览位置记忆：从词条详情返回时回到原来那一行，
         ' 而不是把用户扔回列表顶部重新找。
@@ -86,8 +93,17 @@ Namespace DictionaryClient
 
         Private Sub frmMain_Load(sender As Object, e As EventArgs) Handles MyBase.Load
             lblNavUser.Text = "◎ " & _username
+            ' 允许 Esc 返回上一页；输入框里的 Esc 也走这里，不影响打字
+            Me.KeyPreview = True
             LoadRepoInfo()
             ShowPage("query")
+        End Sub
+
+        Private Sub frmMain_KeyDown(sender As Object, e As KeyEventArgs) Handles MyBase.KeyDown
+            If e.KeyCode = Keys.Escape AndAlso _navStack.Count > 0 Then
+                GoBack()
+                e.SuppressKeyPress = True
+            End If
         End Sub
 
         ''' <summary>
@@ -104,6 +120,25 @@ Namespace DictionaryClient
             Catch ex As Exception
                 _repoConfigured = False
             End Try
+
+            ' 问一下服务端：当前账号是不是作者。只有作者才显示「查看留言」
+            Try
+                Dim w As List(Of String) = TcpHelper.Send("WHOAMI" & ControlChars.Tab & _username)
+                If w.Count > 0 AndAlso w(0).StartsWith("WHOAMI", StringComparison.OrdinalIgnoreCase) Then
+                    Dim p As String() = w(0).Split(ControlChars.Tab)
+                    _isAuthor = (p.Length > 1 AndAlso p(1) = "1")
+                End If
+            Catch ex As Exception
+                _isAuthor = False
+            End Try
+            ApplyAuthorVisibility()
+        End Sub
+
+        ''' <summary>收件箱入口只对作者账号可见，普通用户连按钮都不出现。</summary>
+        Private Sub ApplyAuthorVisibility()
+            If _btnInbox Is Nothing Then Return
+            _btnInbox.Visible = _isAuthor
+            _btnInbox.Enabled = _isAuthor
         End Sub
 
         Private Shared Function CleanField(s As String) As String
@@ -236,19 +271,27 @@ Namespace DictionaryClient
         Private Sub ShowPage(page As String)
             ' 离开列表页前记下滚动位置与当前行，回来时原地复原。
             If page <> _currentPage Then
+                ' 记下是从哪一页跳过来的，供「← 返回」使用（返回自身不再入栈）
+                If Not _suppressHistory AndAlso _currentPage.Length > 0 Then
+                    If _navStack.Count = 0 OrElse _navStack(_navStack.Count - 1) <> _currentPage Then
+                        _navStack.Add(_currentPage)
+                        If _navStack.Count > 20 Then _navStack.RemoveAt(0)
+                    End If
+                End If
+
                 If _currentPage = "dict" Then
                     _dictTopRow = CurrentTopRow(dgvDict)
                     _dictSelWord = SelectedWordOfDict()
+                    _restoreDictPos = (_dictTopRow > 0 OrElse _dictSelWord.Length > 0)
                 ElseIf _currentPage = "log" Then
                     _logTopRow = CurrentTopRow(dgvLogs)
                     _logSelWord = SelectedWordOfLogs()
+                    _restoreLogPos = (_logTopRow > 0 OrElse _logSelWord.Length > 0)
                 ElseIf _currentPage = "exam" Then
                     _examTopRow = CurrentTopRow(dgvExam)
                     _examSelWord = SelectedWordOfExam()
+                    _restoreExamPos = (_examTopRow > 0 OrElse _examSelWord.Length > 0)
                 End If
-                _restoreDictPos = (page = "dict" AndAlso (_dictTopRow > 0 OrElse _dictSelWord.Length > 0))
-                _restoreLogPos = (page = "log" AndAlso (_logTopRow > 0 OrElse _logSelWord.Length > 0))
-                _restoreExamPos = (page = "exam" AndAlso (_examTopRow > 0 OrElse _examSelWord.Length > 0))
                 _currentPage = page
             End If
 
@@ -301,7 +344,56 @@ Namespace DictionaryClient
 
             LoadStudyPage(page)
             RefreshBrandLayout()
+            UpdateBackButton()
         End Sub
+
+        ''' <summary>返回上一页：恢复上一页的滚动位置与选中行。</summary>
+        Friend Sub GoBack()
+            If _navStack.Count = 0 Then Return
+            Dim prev As String = _navStack(_navStack.Count - 1)
+            _navStack.RemoveAt(_navStack.Count - 1)
+            _suppressHistory = True
+            Try
+                ShowPage(prev)
+            Finally
+                _suppressHistory = False
+            End Try
+            UpdateBackButton()
+        End Sub
+
+        ''' <summary>有历史时才显示「← 返回 xxx」，首页不显示，避免错觉。</summary>
+        Private Sub UpdateBackButton()
+            If _btnBack Is Nothing Then Return
+            If _navStack.Count = 0 Then
+                _btnBack.Visible = False
+                Return
+            End If
+            Dim prev As String = _navStack(_navStack.Count - 1)
+            _btnBack.Text = "← 返回" & PageLabel(prev)
+            Dim need As Integer = TextRenderer.MeasureText(_btnBack.Text, _btnBack.Font).Width + 26
+            _btnBack.Width = Math.Max(96, need)
+            _btnBack.Visible = True
+            _btnBack.BringToFront()
+            PositionBackButton()
+        End Sub
+
+
+
+
+
+        Private Shared Function PageLabel(page As String) As String
+            Select Case page
+                Case "query" : Return "查词"
+                Case "dict" : Return "词库"
+                Case "log" : Return "学习日志"
+                Case "exam" : Return "备考词单"
+                Case "study" : Return "生词本"
+                Case "quiz" : Return "测验"
+                Case "goal" : Return "目标打卡"
+                Case "about" : Return "关于"
+            End Select
+            Return "上一页"
+        End Function
 
         Private Sub navQuery_Click(sender As Object, e As EventArgs) Handles navQuery.Click
             ShowPage("query")
@@ -390,6 +482,8 @@ Namespace DictionaryClient
             txtEnglish.Text = v.English
             txtPhrases.Text = CleanField(v.Phrases)
             txtExample.Text = CleanField(v.Example)
+            LayoutResultHeader()
+            LayoutDetailBlocks()
         End Sub
 
         Private Sub ShowMessage(message As String, badge As String, found As Boolean)
@@ -410,6 +504,8 @@ Namespace DictionaryClient
             txtEnglish.Text = ""
             txtPhrases.Text = ""
             txtExample.Text = ""
+            LayoutResultHeader()
+            LayoutDetailBlocks()
         End Sub
 
         ''' <summary>
@@ -497,6 +593,8 @@ Namespace DictionaryClient
             pnlCandidates.Visible = True
             _candidateList = lb
             If lb.Items.Count > 0 Then lb.SelectedIndex = 0
+            LayoutResultHeader()
+            LayoutDetailBlocks()
         End Sub
 
         Private Sub PickCandidate()
